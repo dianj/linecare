@@ -80,11 +80,15 @@ WHISPER_MODEL = os.environ.get("WHISPER_MODEL", "large-v3-turbo")
 MAX_AUDIO_BYTES = 15 * 1024 * 1024
 MAX_AUDIO_SECONDS = int(os.environ.get("MAX_AUDIO_SECONDS", "60"))  # longer recordings are refused
 VOICE_LANGUAGES = ("en", "bg")
+# The example id is spaced as callers say it and has four zeros like the real ones, but is no customer's (a copied
+# example fails the lookup): with "QN-100042" Whisper merged spoken digits ("Q N 1 0 0 0 0 3" -> "QN-10003") and
+# copied the example into transcripts; with three zeros it still dropped one. Review T18.C5, on the voice-eval
+# turns: "QN-100042" 5/20, "Q N 2 0 0 0 0 8" 43/48, "Q N 2 0 0 0 0 8" 48/48.
 WHISPER_PROMPTS = {
-    "en": "Quillnet support: account number QN-100042, router, QN-Box 4, QN-Mesh Duo, Wi-Fi, PPPoE, outage, "
-          "technician, bill.",
-    "bg": "Поддръжка на Quillnet: номер на акаунт QN-100042, рутер, QN-Box 4, QN-Mesh Duo, Wi-Fi, авария, техник, "
-          "сметка, интернет.",
+    "en": "Quillnet support: account number Q N 2 0 0 0 0 8, PIN 7 3 0 5, router, QN-Box 4, QN-Mesh Duo, Wi-Fi, "
+          "PPPoE, outage, technician, bill.",
+    "bg": "Поддръжка на Quillnet: номер на акаунт Q N 2 0 0 0 0 8, ПИН 7 3 0 5, рутер, QN-Box 4, QN-Mesh Duo, Wi-Fi, "
+          "авария, техник, сметка, интернет.",
 }
 TTS_PROVIDER = os.environ.get("TTS_PROVIDER", "edge")  # edge | elevenlabs | fake
 # edge-tts uses Microsoft's online neural voices, so reply text leaves the machine.

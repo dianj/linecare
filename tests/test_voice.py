@@ -2,6 +2,7 @@
 import asyncio
 import io
 import json
+import re
 from asyncio import sleep as real_sleep  # kept before the backoff is patched out
 from concurrent.futures import ThreadPoolExecutor
 
@@ -100,6 +101,21 @@ def test_a_recording_over_a_minute_is_refused_after_decoding(tmp_path, monkeypat
     model = FakeWhisper({"en": 0.9})
     monkeypatch.setattr(stt, "get_whisper_model", lambda: model)
     assert stt.transcribe_audio(silent_wav(tmp_path / "short.wav", 5), "en")[1] == "en"
+
+
+@pytest.mark.parametrize("language", ["en", "bg"])
+def test_the_whisper_prompt_shows_ids_digit_by_digit(language):
+    """T18.C5: with "QN-100042" in the prompt Whisper merged spoken digits ("Q N 1 0 0 0 0 3" -> "QN-10003") and
+    copied the example itself into transcripts: 5/20 numbers right in an A/B on synthetic speech; spaced with three
+    zeros, 43/48 (a zero dropped); spaced with four zeros, 48/48. A whole account number must not be in the prompt,
+    and the example must be no customer's, so a copied example cannot match an account."""
+    from mocks.scenarios import DEMO_CUSTOMERS
+
+    prompt = config.WHISPER_PROMPTS[language]
+    assert not re.search(r"QN-?\d", prompt)
+    example = re.search(r"Q N((?: \d){6})", prompt).group(1).replace(" ", "")
+    assert example.count("0") == 4
+    assert f"QN-{example}" not in {c.account_no for c in DEMO_CUSTOMERS}
 
 
 def test_whisper_loads_once_on_the_cpu(monkeypatch):
