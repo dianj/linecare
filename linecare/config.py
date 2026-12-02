@@ -108,6 +108,8 @@ ELEVENLABS_VOICES = {   # premade voices (no voice library needed); override wit
 # --- Clock ---
 # An ISO datetime freezes "now" for tests, evals and a repeatable demo. Empty = the real clock.
 FROZEN_NOW = os.environ.get("FROZEN_NOW", "")
+# The zone of "today", opening hours and technician slots (mocks/clock.py), whatever the server's zone.
+BUSINESS_TIMEZONE = os.environ.get("BUSINESS_TIMEZONE", "Europe/Sofia")
 
 # --- Customer agent rules ---
 MAX_IDENTITY_ATTEMPTS = 3
