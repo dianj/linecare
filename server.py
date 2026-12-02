@@ -185,6 +185,17 @@ def serve_ui():
     return config.INDEX_PATH.read_text(encoding="utf-8")
 
 
+UI_SCRIPTS = ("handsfree.js", "pcm-capture.worklet.js")    # hands-free voice (review T18.C3); nothing else is served
+
+
+@app.get("/ui/{name}")
+def serve_ui_script(name: str):
+    if name not in UI_SCRIPTS:
+        return JSONResponse({"error_code": "not_found"}, status_code=404)
+    return Response((config.BASE_DIR / "ui" / name).read_text(encoding="utf-8"), media_type="text/javascript",
+                    headers={"Cache-Control": "no-cache"})
+
+
 async def run_turn(request: Request, text: str, *, channel: str = "chat", stt_ms: int = None,
                    extra: dict = None, stream_voice: str = None) -> Response:
     """One customer turn for typed or transcribed text; the same rules for both channels.

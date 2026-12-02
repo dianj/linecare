@@ -49,6 +49,10 @@
     .primary:disabled { opacity: .5; cursor: wait; }
     #mic { width: 52px; flex: none; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 20px; cursor: pointer; }
     #mic.recording { background: var(--bad); border-color: var(--bad); animation: pulse 1.2s infinite; }
+    #level { display: none; width: 46px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+    #level.on { display: inline-block; }
+    #level span { display: block; height: 100%; width: 0; background: var(--muted); transition: width 60ms linear; }
+    #level.speech span { background: var(--bad); }
     #mic:disabled { opacity: .45; cursor: not-allowed; animation: none; }
     @keyframes pulse { 50% { opacity: .6; } }
     .voicebar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 20px 0; color: var(--muted); font-size: 13px; }
@@ -150,6 +154,8 @@
                 <option value="en">Speech: English</option>
                 <option value="bg">Speech: Български</option>
             </select>
+            <label title="The microphone stays on: speak, pause, and the message is sent. Talking over the reply stops it. Headphones work best."><input type="checkbox" id="handsFree"> Hands-free</label>
+            <span id="level" aria-hidden="true"><span></span></span>
             <span id="hint" aria-live="polite"></span>
         </div>
         <form id="composer">
@@ -507,6 +513,61 @@ function sendRecording(blob, filename) {
     const url = voiceRepliesOn() ? '/api/customer/voice?stream=1' : '/api/customer/voice';
     return postTurn({url, options: {method: 'POST', body: form}}, 'Listening and checking…');
 }
+
+// --- Hands-free: the browser detects the start and end of speech (ui/handsfree.js, review T18.C3) ---
+// No button per message. Speaking over the agent's voice stops it at once (barge-in); the rest of that reply's audio
+// is dropped. A turn said while the previous one is still running is sent when that one has finished.
+let handsFree = null;
+const handsFreeBox = document.getElementById('handsFree');
+const level = document.getElementById('level');
+
+function showListening(on) {
+    level.classList.toggle('speech', on);
+    mic.classList.toggle('recording', on);
+    hint.textContent = on ? 'Listening…' : '';
+}
+
+async function startHandsFree() {
+    const {HandsFree} = await import('/ui/handsfree.js');
+    handsFree = new HandsFree({
+        isPlaying: () => agentSpeaking,
+        onStart: () => {
+            if (agentSpeaking) { replyMuted = true; stopSpeaking(); }
+            showListening(true);
+        },
+        onTurn: async (wav) => {
+            showListening(false);
+            await turnInFlight.catch(() => {});
+            sendRecording(wav, 'speech.wav');
+        },
+        onDrop: () => showListening(false),
+        onLevel: (value, threshold) => {
+            level.firstElementChild.style.width = `${Math.min(100, (value / (threshold * 2)) * 100)}%`;
+        },
+    });
+    try {
+        await handsFree.start();
+    } catch {
+        handsFree = null;
+        handsFreeBox.checked = false;
+        hint.textContent = 'Microphone access was blocked. Allow it in the browser, or type instead.';
+        return;
+    }
+    document.getElementById('voiceReplies').checked = true;     // a spoken conversation gets spoken replies
+    level.classList.add('on');
+    mic.hidden = true;
+    hint.textContent = 'Hands-free: just speak.';
+}
+
+async function stopHandsFree() {
+    if (handsFree) await handsFree.stop();
+    handsFree = null;
+    level.classList.remove('on');
+    showListening(false);
+    mic.hidden = false;
+}
+
+handsFreeBox.addEventListener('change', () => (handsFreeBox.checked ? startHandsFree() : stopHandsFree()));
 
 // --- Voice output ---
 // The server speaks only its own replies, by turn id (the language is the reply's, kept on the server).
