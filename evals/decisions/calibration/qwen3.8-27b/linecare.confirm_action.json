@@ -1,20 +1,20 @@
 {
   "question_id": "linecare.confirm_action",
   "model": "qwen3.8-27b",
-  "prompt_hash": "b793c4a91b92",
+  "prompt_hash": "c42396a7747b",
   "temperature": 1.0,
-  "n_cases": 32,
-  "fitted_at": "2026-11-23T23:40:36.194751+00:00",
+  "n_cases": 39,
+  "fitted_at": "2026-12-01T16:28:11.569329+00:00",
   "metrics_before": {
-    "n": 32,
+    "n": 39,
     "accuracy": 1.0,
-    "ece": 0.0076,
-    "brier": 0.0012
+    "ece": 0.0199,
+    "brier": 0.0095
   },
   "metrics_after": {
-    "n": 32,
+    "n": 39,
     "accuracy": 1.0,
-    "ece": 0.0076,
-    "brier": 0.0012
+    "ece": 0.0199,
+    "brier": 0.0095
   }
 }

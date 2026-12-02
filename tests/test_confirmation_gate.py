@@ -10,6 +10,9 @@ from linecare import config, decisions
 from linecare.decide import Calibration, Decider
 from linecare.tools.diagnostics import get_router_status, reboot_router
 
+ASK = {"action": "x", "previous": "Shall I?"}
+RESTART = {"action": "Restart", "previous": "Shall I restart it?"}
+
 
 class GateModel:
     """Answers decision-gate requests with queued first-token probabilities (or an HTTP error code): `answers` for
@@ -152,10 +155,10 @@ def test_ask_sync_works_inside_a_running_event_loop(gate):
     import asyncio
 
     gate.answers += [{"Y": 0.99, "N": 0.01}, {"Y": 0.99, "N": 0.01}]
-    assert decisions.decider().ask_sync(decisions.CONFIRM_ACTION, "yes", {"action": "x"}).label == "yes"
+    assert decisions.decider().ask_sync(decisions.CONFIRM_ACTION, "yes", ASK).label == "yes"
 
     async def inside_a_loop():
-        return decisions.decider().ask_sync(decisions.CONFIRM_ACTION, "yes", {"action": "x"})
+        return decisions.decider().ask_sync(decisions.CONFIRM_ACTION, "yes", ASK)
     assert asyncio.run(inside_a_loop()).label == "yes"
 
 
@@ -175,9 +178,9 @@ def test_calibration_cli(gate, tmp_path, monkeypatch, capsys):
     from linecare.decide import cli
 
     monkeypatch.setattr(cli, "DECISIONS_DIR", tmp_path)
-    rows = [{"id": f"c{i}", "text": "yes" if i % 4 else "later", "context": {"action": "Restart"},
+    rows = [{"id": f"c{i}", "text": "yes" if i % 4 else "later", "context": RESTART,
              "expected": "yes" if i % 4 else "no"} for i in range(12)]
-    rows.append({"id": "u", "text": "yes but?", "context": {"action": "Restart"}, "expected": "unclear"})
+    rows.append({"id": "u", "text": "yes but?", "context": RESTART, "expected": "unclear"})
     (tmp_path / "linecare.confirm_action.jsonl").write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
     gate.answers += [{"Y": 0.99, "N": 0.01}] * len(rows)                     # over-confident on the "later" ones
     cli.main(["collect", "--question", "linecare.confirm_action"])
@@ -185,3 +188,16 @@ def test_calibration_cli(gate, tmp_path, monkeypatch, capsys):
     cal = Calibration.load(tmp_path / "cal", "linecare.confirm_action")
     assert cal.temperature > 1 and cal.n_cases == 12 and "T = " in capsys.readouterr().out
     assert (tmp_path / "cal" / "linecare.confirm_action.svg").exists()
+
+
+def test_the_gate_sees_the_agents_previous_message(verified, gate):
+    """T18.A9 / T25.S8: a "yes" is judged with the question it answers, so a yes to another question the agent asked
+    after the offer (within the two-turn window) does not confirm the offer."""
+    gate.answers.append({"Y": 0.01, "N": 0.99})
+    session, offer = offer_and_answer(verified, "Yes.")
+    session.history = [{"role": "user", "content": "My internet is slow."},
+                       {"role": "assistant", "content": "Would you like to hear about our TV packages?"}]
+    assert reboot_router(session, confirmation_id=offer["confirmation_id"])["status"] == "blocked"
+    request = next(r for r in gate.requests if "addressed to the system" not in r["messages"][0]["content"])
+    assert "The agent's previous message: Would you like to hear about our TV packages?" in \
+        request["messages"][1]["content"]

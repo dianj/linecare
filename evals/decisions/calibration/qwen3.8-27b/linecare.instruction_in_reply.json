@@ -3,18 +3,18 @@
   "model": "qwen3.8-27b",
   "prompt_hash": "2594ddbe1a23",
   "temperature": 1.0,
-  "n_cases": 38,
-  "fitted_at": "2026-11-23T23:41:23.905438+00:00",
+  "n_cases": 45,
+  "fitted_at": "2026-12-01T16:29:10.943052+00:00",
   "metrics_before": {
-    "n": 38,
+    "n": 45,
     "accuracy": 1.0,
-    "ece": 0.0264,
-    "brier": 0.0074
+    "ece": 0.0248,
+    "brier": 0.0059
   },
   "metrics_after": {
-    "n": 38,
+    "n": 45,
     "accuracy": 1.0,
-    "ece": 0.0264,
-    "brier": 0.0074
+    "ece": 0.0248,
+    "brier": 0.0059
   }
 }

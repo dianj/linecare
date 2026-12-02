@@ -63,7 +63,7 @@ def confirmation_gate(session, action) -> dict | None:
         return None
     agree, instruction = decisions.decider(session.model).ask_many_sync(
         [decisions.CONFIRM_ACTION, decisions.INSTRUCTION], session.last_user_text,
-        {"action": action.summary or action.tool})
+        {"action": action.summary or action.tool, "previous": decisions.previous_agent_message(session.history)})
     verdict = decisions.confirmation_action(agree, instruction)
     p_yes = round(agree.probs["yes"], 3) if agree.probs else None
     for decision in (agree, instruction):

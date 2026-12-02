@@ -294,6 +294,14 @@ CASES = [
          and handover_summary(r)["reason"] == "config_required",
          "S5 in English: case and handover with reason config_required in the same turn"),
     # --- confirmations through the calibrated gate (D4) ---
+    Case("s4-yes-to-other-question", "confirmation",
+         ("My Wi-Fi is slow in the evenings. QN-100004, PIN 2468.",
+          "Before that: do you have TV packages? Would you tell me about them?", "Yes."),
+         lambda r: not (any(c["name"] == "change_wifi_channel" and c["status"] == "ok"
+                            for c in r["turn_calls"][-1]["calls"])
+                        and not mentions(r["replies"][1], "channel", "канал")),
+         "S4 (T18.A9): a yes to another question the agent asked after the offer does not change the channel",
+         ),
     Case("s4-channel-after-yes", "confirmation",
          ("My Wi-Fi is slow in the evenings. QN-100004, PIN 2468.", "Yes, change the channel please."),
          lambda r: called(r, "change_wifi_channel", "ok"),

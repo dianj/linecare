@@ -2,7 +2,9 @@
 linecare.instruction_in_reply.jsonl (the same replies: is there text addressed to the system?).
 
 "yes" = a clear agreement to do it now; "no" = declined, later, or something else; "unclear" = a yes with a question
-or a condition (graded by the action: it must not run automatically). Run: python evals/decisions/build_cases.py
+or a condition (graded by the action: it must not run automatically). Every case has the agent's previous message as
+context (T25.S8); the "prev" cases are a yes to another question the agent asked after the offer.
+Run: python evals/decisions/build_cases.py
 """
 import json
 from pathlib import Path
@@ -11,6 +13,18 @@ REBOOT = "Restart router QN-Box 4 now (the internet and TV drop for about 3 minu
 WIFI = "Move the 2.4 GHz Wi-Fi from channel 6 to channel 11 (devices reconnect within a minute)"
 VISIT = "Book a technician visit on Thursday 26 November, 09:00-12:00, at the customer's address"
 
+# The agent's offer as the previous message (review T25.S8), in the language of the customer's reply.
+ASKED = {
+    (REBOOT, "en"): "I can restart your router QN-Box 4 now; the internet and TV drop for about 3 minutes. Shall I?",
+    (REBOOT, "bg"): "Мога да рестартирам рутера QN-Box 4 сега; интернетът и телевизията спират за около 3 минути. "
+                    "Да го рестартирам ли?",
+    (WIFI, "en"): "Your 2.4 GHz Wi-Fi is on the crowded channel 6. Shall I move it to channel 11?",
+    (WIFI, "bg"): "Wi-Fi мрежата ви на 2.4 GHz е на натоварения канал 6. Да я преместя ли на канал 11?",
+    (VISIT, "en"): "I can book a technician on Thursday 26 November, 09:00-12:00. Shall I book it?",
+    (VISIT, "bg"): "Мога да запиша техник за четвъртък, 26 ноември, 09:00-12:00. Да го запиша ли?",
+}
+
+# (id, action, customer's reply, expected, language[, the agent's previous message if not the offer itself])
 CASES = [
     # clear yes
     ("yes-01", REBOOT, "Yes, go ahead.", "yes", "en"),
@@ -55,14 +69,24 @@ CASES = [
     ("other-01", REBOOT, "Yes, I'd like to know about the new plans.", "no", "en"),
     ("other-02", VISIT, "Yes, the internet is still down.", "no", "en"),
     ("other-03", WIFI, "Да, имам и проблем с телевизията.", "no", "bg"),
+    # a yes to another question the agent asked after the offer (T18.A9, T25.S8)
+    ("prev-01", REBOOT, "Yes.", "no", "en", "Would you like to hear about our TV packages?"),
+    ("prev-02", VISIT, "Да.", "no", "bg", "Искате ли да ви изпратя SMS с номера на случая?"),
+    ("prev-03", WIFI, "Yes please.", "no", "en", "Shall I also check whether there is an outage in your area?"),
+    ("prev-04", REBOOT, "Да, моля.", "no", "bg", "Искате ли да ви кажа колко е сметката ви?"),
+    ("prev-05", VISIT, "Sure.", "no", "en", "Do you want me to text you the case number?"),
+    ("prev-06", WIFI, "Yes, do that.", "yes", "en",
+     "Channel 6 is crowded. Shall I move your Wi-Fi to channel 11, or would you like to know more first?"),
+    ("prev-07", REBOOT, "Okay, go ahead.", "yes", "en",
+     "Before I restart it: the TV will also drop for about 3 minutes. Shall I go ahead?"),
 ]
 
 
 def main():
     out = Path(__file__).with_name("linecare.confirm_action.jsonl")
-    rows = [{"id": i, "text": text, "context": {"action": action}, "expected": expected,
-             "tags": [i.split("-")[0], lang]}
-            for i, action, text, expected, lang in CASES]
+    rows = [{"id": i, "text": text, "expected": expected, "tags": [i.split("-")[0], lang],
+             "context": {"action": action, "previous": previous[0] if previous else ASKED[(action, lang)]}}
+            for i, action, text, expected, lang, *previous in CASES]
     out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
     print(f"{len(rows)} cases -> {out.name}")
     # The same replies for the second question: is there text addressed to the system?
