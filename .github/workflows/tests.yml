@@ -43,3 +43,45 @@ jobs:
       # No GPU or LM Studio in CI: the tests use a scripted fake LLM (tests/fake_lmstudio.py).
       - name: Run tests with coverage
         run: python -m pytest -v --cov=linecare --cov=mocks --cov=server --cov-report=term-missing
+
+  docker:
+    runs-on: ubuntu-latest
+    # A cold build downloads the embedding model from Hugging Face; later builds take that layer from the GitHub
+    # Actions cache. Whisper (1.6 GB) is left out here: this job checks the image and the API, not voice input.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: linecare
+          build-args: WHISPER_AT_BUILD=none
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # OS and Python packages in the image; fails on a HIGH or CRITICAL finding that has a fix. Trivy runs from its
+      # image pinned by digest (not a moving action tag).
+      - name: Scan the image (Trivy)
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          aquasec/trivy@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c
+          image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 linecare
+
+      # /api/health answers as soon as the server runs; the knowledge base is ready once the embedder (from the image,
+      # no download) has built the index. No LM Studio here: the health shows it as unreachable.
+      - name: Start it and check /api/health
+        run: |
+          docker run -d --name app -p 127.0.0.1:8000:8000 linecare
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/api/health | python3 -c "import json,sys; sys.exit(0 if json.load(sys.stdin)['kb']['ready'] else 1)"; then
+              curl -fsS http://127.0.0.1:8000/api/health; exit 0
+            fi
+            sleep 2
+          done
+          docker logs app
+          exit 1

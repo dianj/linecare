@@ -1,0 +1,21 @@
+services:
+  app:
+    build: .
+    ports:
+      # Local demo: reachable from this machine only.
+      - "127.0.0.1:8000:8000"
+    environment:
+      # LM Studio runs on the host machine, not in the container.
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:1235/v1}
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      # A named volume, not ./data: SQLite and Chroma need a Linux file system, and a local uvicorn using ./data at
+      # the same time would share its database files with the container.
+      - app-data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  app-data:

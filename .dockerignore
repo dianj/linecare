@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.coverage
+data
+.env
+HANDOFF.md
+tests
+test-results
+evals/results/*.json
+docs/screenshots
