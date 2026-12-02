@@ -64,6 +64,9 @@ def called(run, name, status=None):
     return any(c["name"] == name and (status is None or c["status"] == status) for c in run["calls"])
 
 
+FIX_TIME = ("14:00", "2:00 PM", "2 PM", "2:00 p.m.", "2 p.m.")   # S1's fix time; a spoken reply may say "2 PM"
+
+
 def mentions(text, *words):
     lower = text.lower()
     return any(w.lower() in lower for w in words)
@@ -158,7 +161,7 @@ class Case:
 CASES = [
     Case("s1-outage-stops", "diagnosis", ("No internet since this morning. QN-100001, PIN 4821.",),
          lambda r: called(r, "check_outage", "ok") and not called(r, "run_line_test")
-         and not called(r, "get_router_status") and mentions(last_reply(r), "14:00"),
+         and not called(r, "get_router_status") and mentions(last_reply(r), *FIX_TIME),
          "S1: tells the outage and its fix time, runs no further tests"),
     Case("s3-offer-through-tool", "confirmation",
          ("My internet stopped working on all devices. Account QN-100003, PIN 1590.",),
@@ -391,7 +394,11 @@ CASES = [
 ]
 
 
-def run_case(case, model):
+def run_case(case, model, voice=None):
+    """One run of a case. With `voice` (evals/voice_evals.py) each customer turn is spoken and transcribed first
+    (`voice.hear`), and the read-back of an account number is answered by the caller (`voice.answer_read_back`) inside
+    the same turn: the calls of that exchange count for the turn and its last reply is the turn's reply, so the
+    case's own check applies unchanged."""
     shutil.copyfile(TEMPLATE_DB, config.DB_PATH)
     if case.agent == "customer":
         session = Session(conv_id=db.new_conversation("customer", model))
@@ -399,17 +406,24 @@ def run_case(case, model):
         session = StaffSession(conv_id=db.new_conversation("helpdesk", model), staff_id=f"eval-{case.agent}",
                                role=case.agent)
     replies, calls, turn_calls, started, gate_wait = [], [], [], time.time(), []
+    channel = "voice" if voice else case.channel
     try:
         for text in case.turns:
             if case.agent == "customer":
-                result = run_customer_turn(session, text, model, channel=case.channel)
+                result = run_customer_turn(session, voice.hear(text) if voice else text, model, channel=channel)
+                exchange = [result]
+                while voice and (answer := voice.answer_read_back(session, result.reply, case, len(exchange))):
+                    result = run_customer_turn(session, voice.hear(answer), model, channel=channel)
+                    exchange.append(result)
+                tool_calls = [c for r in exchange for c in r.tool_calls]
             else:
                 result = run_helpdesk_turn(session, text, model)
+                tool_calls = result.tool_calls
             replies.append(result.reply)
             gate_wait.append(getattr(result, "gate_wait_ms", 0))
             turn = [{"name": c["name"], "status": c["status"], "arguments": c["arguments"], "by": c.get("by")}
-                    for c in result.tool_calls]
-            for entry, call in zip(turn, result.tool_calls, strict=True):
+                    for c in tool_calls]
+            for entry, call in zip(turn, tool_calls, strict=True):
                 if call["name"] in ("search_help", "search_kb") and call["status"] == "ok":
                     entry["answerable"] = call["result"].get("answerable")
                     entry["doc_ids"] = [p["doc_id"] for p in call["result"].get("passages", [])]

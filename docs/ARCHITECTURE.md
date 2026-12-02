@@ -280,8 +280,19 @@ the README.
 
 - **Speech-to-text**: faster-whisper `large-v3-turbo` on the CPU (int8, voice activity detection), restricted to
   English and Bulgarian (short Bulgarian clips are often labelled Russian otherwise), with a domain prompt.
+  The prompt's example account number is spaced as callers say it ("Q N 2 0 0 0 0 8"), has four zeros like the real
+  ones and belongs to no customer: with "QN-100042" Whisper merged spoken digits ("QN-10003") and copied the example
+  into transcripts; with three zeros it still dropped one. A/B on the voice-eval turns: 5/20, 43/48, 48/48.
 - **Spoken account numbers**: "Q N one zero zero zero zero three" / "кю ен едно нула …" / "QN 100 003" →
   `QN-100003`, only when exactly six digits follow (seven heard digits mean a mishearing; the model asks again).
+- **Voice evals** (`evals/voice_evals.py`, [results](../evals/results/voice-evals.md)): 15 of the eval cases spoken by
+  edge-tts (male and female, ids and PINs digit by digit, dates in words), transcribed by `transcribe_audio` with
+  language detection, answered on the voice channel; a simulated caller confirms, corrects or repeats the account
+  number when the agent reads it back, inside the same turn, so the cases' own checks apply. Gemma 24/30, Qwen 20/30
+  (4 timeouts); account numbers 24/26 and 28/32 heard right, PINs all; WER EN 2.6 %, BG 15.1 % (Gemma's runs; spaced
+  digits count as one word). The failures are agent behaviour on voice: advice or a restart offered in words without
+  `search_help` or `reboot_router` (so a later "resolved" is refused for lack of a fix), one confirmation too many
+  before a technician booking.
 - **Text-to-speech**: a provider interface with edge-tts (retried, per-attempt timeout), **ElevenLabs** (REST over
   `httpx`, model `eleven_flash_v2_5`, one retry on 429/5xx, the key never logged; `TTS_PROVIDER=elevenlabs`) and a
   fake. Markdown is removed; account and case numbers are read in short digit groups. In voice turns the state
