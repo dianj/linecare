@@ -95,3 +95,13 @@ def test_a_new_pin_given_after_the_read_back_is_used(new_session):
     verify_customer(session, "QN-100001", pin="0000")
     session.begin_turn()                                   # "yes; sorry, my PIN is ..."
     assert verify_customer(session, "QN-100001", pin=DANIEL.pin)["verified"] is True
+
+
+def test_on_voice_only_the_reply_is_short_not_the_work(new_session):
+    """T18.C5: told only "at most two short sentences", the voice agent gave device steps without search_help and
+    offered a restart or a visit in words without the tool call (voice evals: Gemma failed 6 of 6 such runs; 5 of 6
+    passed with this line)."""
+    block = voice_session(new_session).state_block()
+    assert "at most two short sentences" in block
+    assert "not the work" in block and "search_help" in block and "reboot_router" in block
+    assert "not the work" not in new_session().state_block()          # chat replies are not limited

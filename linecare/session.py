@@ -145,8 +145,12 @@ class Session:
                  f"{LANGUAGE_NAMES[self.message_language]}",
                  f"identity: {self.state.lower()}"]
         if self.channel == "voice":
+            # Without the second half the voice evals (T18.C5) showed advice given in words without search_help and
+            # a restart or a visit offered without its tool call: "short" was read as "do less".
             lines.append("channel: voice (the reply is spoken): at most two short sentences, no lists, no ids "
-                         "read in full")
+                         "read in full. Only the spoken reply is short, not the work: make every tool call the step "
+                         "needs in this same turn (search_help before giving device steps; reboot_router, "
+                         "change_wifi_channel or book_technician before offering them)")
             if self.read_back and not self.read_back.get("confirmed") and not self.verified:
                 lines.append(f"account number heard: {self.read_back['account']}: read back the number and ask "
                              "whether it is right; call verify_customer with it again only after the customer "
