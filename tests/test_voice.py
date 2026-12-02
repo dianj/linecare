@@ -166,11 +166,19 @@ def post_audio(client, data=b"x" * 2000, language="auto"):
 def test_a_voice_turn_is_transcribed_redacted_and_marked_as_voice(client, fake_lm, monkeypatch):
     heard = f"кю ен едно нула нула нула нула три, ПИН {MARIA.pin}, нямам интернет"
     monkeypatch.setattr(server, "transcribe_audio", lambda path, language: (normalise_account_numbers(heard), "bg"))
-    fake_lm.script_rounds([("verify_customer", {"account_no": "QN-100003", "pin": MARIA.pin})], reply="Здравейте!")
+    fake_lm.script_rounds([("verify_customer", {"account_no": "QN-100003", "pin": MARIA.pin})],
+                          reply="Чух QN-100003, така ли е?")
     data = post_audio(client).json()
     assert data["user_text"].startswith("QN-100003") and data["spoken_language"] == "bg"
-    assert data["state"]["identity"] == "verified" and data["reply"] == "Здравейте!"
+    assert data["state"]["identity"] == "unverified"       # read back first (tests/test_read_back.py)
     assert "channel: voice" in fake_lm.requests[0]["messages"][0]["content"]
+    assert "read_back_account" in json.dumps(fake_lm.requests[1]["messages"], ensure_ascii=False)
+
+    heard = "да, точно така"
+    fake_lm.script_rounds([("verify_customer", {"account_no": "QN-100003"})], reply="Здравейте!")
+    data = post_audio(client).json()
+    assert data["state"]["identity"] == "verified" and data["reply"] == "Здравейте!"
+    assert MARIA.pin not in json.dumps(fake_lm.requests[2:], ensure_ascii=False)  # kept server-side, not re-sent
     log = db.conversation_log(data["state"]["conversation"])
     assert log["conversation"]["channel"] == "voice" and log["turns"][0]["stt_ms"] is not None
     assert MARIA.pin not in json.dumps(log, ensure_ascii=False)

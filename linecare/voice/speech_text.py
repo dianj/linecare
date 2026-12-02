@@ -50,9 +50,14 @@ def _spaced(digits: str) -> str:
     return " ".join(digits)
 
 
+def spoken_account(account_no: str) -> str:
+    """'QN-100001' -> 'Q N, 1 0 0, 0 0 1': how a voice reads an account number back."""
+    return ACCOUNT_NO.sub(lambda m: f"Q N, {_spaced(m.group(1))}, {_spaced(m.group(2))}", account_no)
+
+
 def clean_for_speech(text: str) -> str:
     """Markdown out; account and case numbers in short groups, so the voice reads them digit by digit."""
-    text = ACCOUNT_NO.sub(lambda m: f"Q N, {_spaced(m.group(1))}, {_spaced(m.group(2))}", text)
+    text = spoken_account(text)
     text = CASE_REF.sub(lambda m: f"{_spaced(m.group(1))}, {_spaced(m.group(2))}", text)
     text = re.sub(r"```.*?```", " ", text, flags=re.S)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)

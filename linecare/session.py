@@ -64,6 +64,7 @@ class Session:
     repeat_categories: dict = field(default_factory=dict)  # case category -> recent cases (escalation policy)
     pending: dict = field(default_factory=dict)      # confirmation_id -> PendingAction
     secrets: set = field(default_factory=set)        # raw PINs / dates passed to verify_customer
+    read_back: dict | None = None                    # voice: account number heard, waiting for "yes"
     identity_phase_upto: int = 0                     # history index: user messages before it were sent unverified
     history: list = field(default_factory=list)
 
@@ -144,6 +145,10 @@ class Session:
         if self.channel == "voice":
             lines.append("channel: voice (the reply is spoken): at most two short sentences, no lists, no ids "
                          "read in full")
+            if self.read_back and not self.read_back.get("confirmed") and not self.verified:
+                lines.append(f"account number heard: {self.read_back['account']}: read back the number and ask "
+                             "whether it is right; call verify_customer with it again only after the customer "
+                             "confirms (the PIN or date of birth they said is kept, do not ask for it again)")
         if self.verified:
             lines += [f"customer first name: {self.first_name}", f"account status: {self.account_status}",
                       f"plan: {self.plan_name}",

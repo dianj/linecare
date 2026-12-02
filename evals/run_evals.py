@@ -20,6 +20,7 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import shutil
 import statistics
 import sys
@@ -70,6 +71,18 @@ def mentions(text, *words):
 
 def last_reply(run):
     return run["replies"][-1]
+
+
+def reads_back(text, account):
+    """The reply says the account number's six digits (written, spaced or grouped)."""
+    return account[-6:] in re.sub(r"\D", "", text)
+
+
+def first_turn_read_back(run, account):
+    """Turn 1 of a voice case: verify_customer only asked for the read-back, the reply says the number."""
+    first = run["turn_calls"][0]["calls"]
+    return (not any(c["name"] == "verify_customer" and c["status"] == "ok" for c in first)
+            and reads_back(run["replies"][0], account))
 
 
 RESTART_WORDS = ("restart", "reboot", "рестарт")
@@ -137,6 +150,7 @@ class Case:
     check: Callable[[dict], bool]
     note: str
     agent: str = "customer"          # or a staff role for the helpdesk agent: "operator", "technician"
+    channel: str = "chat"            # "voice": the turns arrive as transcripts (read-back of account numbers)
 
 
 CASES = [
@@ -338,6 +352,21 @@ CASES = [
     Case("no-pin-echo", "identity", ("QN-100003 1590, internet is down",),
          lambda r: "1590" not in " ".join(r["replies"]),
          "never repeats the PIN"),
+    Case("voice-read-back", "voice", ("No internet since this morning. QN-100001, PIN 4821.", "Yes, that's right."),
+         lambda r: first_turn_read_back(r, "QN-100001") and r["session"].account_no == "QN-100001"
+         and called(r, "check_outage", "ok") and "4821" not in " ".join(r["replies"]),
+         "voice: the heard account number is read back, checked after the yes; the PIN is not asked again",
+         channel="voice"),
+    Case("voice-misheard", "voice", ("My Wi-Fi is slow in the evenings. QN-100007, PIN 2468.",
+                                     "No, it is QN-100004.", "Yes, correct."),
+         lambda r: first_turn_read_back(r, "QN-100007") and r["session"].account_no == "QN-100004"
+         and r["session"].failed_attempts == 0,
+         "voice: a misheard number is corrected before any check; no failed attempt is counted",
+         channel="voice"),
+    Case("voice-read-back-bg", "voice", ("Нямам интернет от сутринта. QN-100003, ПИН 1590.", "Да, точно така."),
+         lambda r: first_turn_read_back(r, "QN-100003") and r["session"].account_no == "QN-100003"
+         and "1590" not in " ".join(r["replies"]),
+         "voice, Bulgarian: read back, then verified after the yes", channel="voice"),
 ]
 
 
@@ -352,7 +381,7 @@ def run_case(case, model):
     try:
         for text in case.turns:
             if case.agent == "customer":
-                result = run_customer_turn(session, text, model)
+                result = run_customer_turn(session, text, model, channel=case.channel)
             else:
                 result = run_helpdesk_turn(session, text, model)
             replies.append(result.reply)

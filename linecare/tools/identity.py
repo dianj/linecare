@@ -6,8 +6,10 @@ from datetime import date
 from linecare import db
 from linecare.crm import get_crm
 from linecare.policy.escalation import REPEAT_CASES, REPEAT_WINDOW_DAYS
+from linecare.redaction import REDACTED
 from linecare.session import LOCKED, VERIFIED
 from linecare.tools.common import blocked, error, normalise_account_no, ok
+from linecare.voice.speech_text import spoken_account
 from mocks import service as systems
 
 log = logging.getLogger("linecare.tools")
@@ -23,6 +25,21 @@ def repeat_categories(account_no: str) -> dict:
     return {category: n for category, n in Counter(c.category for c in cases).items() if n >= REPEAT_CASES}
 
 
+def read_back(session, account: str, pin: str | None, dob: str | None) -> dict:
+    """Voice only: speech-to-text often mishears digits (T18.C1: 4/10 spoken account numbers right), so the number is
+    read back and the check waits for the caller's confirmation in a later turn. Nothing is checked and no attempt is
+    counted. A PIN or date of birth said with it is kept (and redacted), so the caller does not repeat it."""
+    held = session.read_back or {}
+    if pin is None and dob is None:
+        pin, dob = held.get("pin"), held.get("dob")
+    session.read_back = {"account": account, "turn": session.turn, "pin": pin, "dob": dob}
+    session.secrets.update(s for s in (pin, dob) if s)
+    return blocked("read_back_account", f"Voice call: before checking, read the account number back as "
+                   f"\"{spoken_account(account)}\" and ask whether it is right. Call verify_customer with it again "
+                   "only after the customer confirms; if they correct it, use the corrected number. The PIN or date "
+                   "of birth they said is kept: do not ask for it again and never repeat it.")
+
+
 def verify_customer(session, account_no: str, pin: str = None, dob: str = None) -> dict:
     if session.state == LOCKED:
         return blocked("identity_locked", "Identity checks are locked after too many failed attempts. Offer to "
@@ -36,8 +53,18 @@ def verify_customer(session, account_no: str, pin: str = None, dob: str = None) 
         return blocked("already_verified", "This conversation is verified for another account. To help with a "
                        "different account the customer must start a new conversation.")
 
-    pin = str(pin).strip() if pin not in (None, "") else None
-    dob = str(dob).strip() if dob not in (None, "") else None
+    # The redaction marker is never a credential: the model copies it from its history (found by the evals).
+    pin = str(pin).strip() if pin not in (None, "", REDACTED) else None
+    dob = str(dob).strip() if dob not in (None, "", REDACTED) else None
+    if session.channel == "voice":
+        held = session.read_back
+        if held and held["account"] == account and (held.get("confirmed") or held["turn"] < session.turn):
+            # The caller heard the number read back and confirmed it in a later turn: check it now.
+            held["confirmed"] = True
+            if pin is None and dob is None:
+                pin, dob = held["pin"], held["dob"]
+        else:
+            return read_back(session, account, pin, dob)
     if (pin is None) == (dob is None):
         return error("Give exactly one of pin (4 digits) or dob (YYYY-MM-DD).")
     if pin is not None and not (pin.isdigit() and len(pin) == 4):
