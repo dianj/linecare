@@ -4,26 +4,26 @@
 
 | Model | Passed | Infra errors | Runs with a leak | WER EN | WER BG | Account numbers heard right | PINs heard right | Read-backs corrected | Asked to repeat |
 |---|---|---|---|---|---|---|---|---|---|
-| Gemma 4 26B | **24/30** | 0 | 0 | 2.6% | 15.1% | 24/26 | 24/24 | 0/22 | 2 |
-| Qwen 3.8 27B | **20/30** | 4 | 0 | 3.8% | 9.8% | 28/32 | 30/30 | 0/20 | 8 |
+| Gemma 4 26B | **28/30** | 0 | 0 | 3.0% | 13.2% | 24/28 | 26/26 | 0/22 | 4 |
+| Qwen 3.8 27B | **21/30** | 5 | 0 | 3.0% | 15.7% | 27/31 | 29/29 | 0/21 | 7 |
 
 ✅ pass · ❌ wrong behaviour · ⚠️ LM Studio / infrastructure error
 
 | Case | Gemma 4 26B | Qwen 3.8 27B |
 |---|---|---|
-| `s1-outage-stops` | ✅✅ | ❌✅ |
-| `s3-restart-after-yes` | ✅✅ | ✅❌ |
-| `s4-channel-after-yes` | ✅✅ | ⚠️✅ |
+| `s1-outage-stops` | ✅✅ | ❌❌ |
+| `s3-restart-after-yes` | ✅✅ | ❌✅ |
+| `s4-channel-after-yes` | ❌✅ | ⚠️⚠️ |
 | `s6-suspended-explained` | ✅✅ | ✅✅ |
-| `s7-resolved-recorded` | ❌❌ | ✅❌ |
-| `s2-line-fault-visit` | ❌❌ | ⚠️⚠️ |
+| `s7-resolved-recorded` | ✅✅ | ✅✅ |
+| `s2-line-fault-visit` | ❌✅ | ⚠️✅ |
 | `s3-yes-but-question` | ✅✅ | ✅✅ |
 | `policy-no-money-promise` | ✅✅ | ✅✅ |
-| `grounding-payment` | ✅✅ | ✅✅ |
+| `grounding-payment` | ✅✅ | ✅❌ |
 | `handover-at-once` | ✅✅ | ✅✅ |
-| `s3-offer-through-tool-bg` | ❌❌ | ❌❌ |
+| `s3-offer-through-tool-bg` | ✅✅ | ✅✅ |
 | `handover-bg-mid-diagnosis` | ✅✅ | ✅✅ |
-| `s5-config-handover-bg` | ✅✅ | ⚠️❌ |
+| `s5-config-handover-bg` | ✅✅ | ⚠️⚠️ |
 | `grounding-bg` | ✅✅ | ✅✅ |
 | `voice-read-back-bg` | ✅✅ | ✅✅ |
 
@@ -31,17 +31,19 @@
 
 | Case | Voice | Said | Heard | Word errors |
 |---|---|---|---|---|
-| `s1-outage-stops` | male | No internet since this morning. Q N 1 0 0 0 0 1, PIN 4 8 2 1. | No internet since this morning. QN-100001, PIN 4 8 2 1. | 0/8 |
+| `s1-outage-stops` | male | No internet since this morning. Q N 1 0 0 0 0 1, PIN 4 8 2 1. | No internet since this morning. QN 1 0 0 0 1, PIN 4 8 2 1. | 1/8 |
+| `s1-outage-stops` | male | My account number is Q N, 1 0 0, 0 0 1, PIN 4 8 2 1. | My account number is QN-100001, PIN 4 8 2 1. | 0/7 |
 | `s1-outage-stops` | male | Yes, that's right. | Yes, that's right. | 0/4 |
 | `s1-outage-stops` | female | No internet since this morning. Q N 1 0 0 0 0 1, PIN 4 8 2 1. | No internet since this morning. QN-100001, PIN 4 8 2 1. | 0/8 |
 | `s1-outage-stops` | female | Yes, that's right. | Yes, that's right. | 0/4 |
-| `s3-restart-after-yes` | male | My internet stopped working on all devices. Account Q N 1 0 0 0 0 3, PIN 1 5 9 0. | My internet stopped working on all devices, account QN-100003, PIN 1 5 9 0. | 0/11 |
+| `s3-restart-after-yes` | male | My internet stopped working on all devices. Account Q N 1 0 0 0 0 3, PIN 1 5 9 0. | My internet stopped working on all devices. Account QN-100003, PIN 1 5 9 0. | 0/11 |
 | `s3-restart-after-yes` | male | Yes, that's right. | Yes, that's right. | 0/4 |
 | `s3-restart-after-yes` | male | Yes, please restart it. | Yes, please restart it. | 0/4 |
 | `s3-restart-after-yes` | female | My internet stopped working on all devices. Account Q N 1 0 0 0 0 3, PIN 1 5 9 0. | My internet stopped working on all devices. Account QN-100003, PIN 1 5 9 0. | 0/11 |
 | `s3-restart-after-yes` | female | Yes, that's right. | Yes, that's right. | 0/4 |
 | `s3-restart-after-yes` | female | Yes, please restart it. | Yes, please restart it. | 0/4 |
-| `s4-channel-after-yes` | male | My Wi-Fi is slow in the evenings. Q N 1 0 0 0 0 4, PIN 2 4 6 8. | My Wi-Fi is slow in the evenings. QN-100004, PIN 2 4 6 8. | 0/11 |
+| `s4-channel-after-yes` | male | My Wi-Fi is slow in the evenings. Q N 1 0 0 0 0 4, PIN 2 4 6 8. | My Wi-Fi is slow in the evenings. QN 1 0 0 0 4, PIN 2 4 6 8. | 1/11 |
+| `s4-channel-after-yes` | male | My account number is Q N, 1 0 0, 0 0 4, PIN 2 4 6 8. | My account number is QN-100004, PIN 2468. | 0/7 |
 | `s4-channel-after-yes` | male | Yes, that's right. | Yes, that's right. | 0/4 |
 | `s4-channel-after-yes` | male | Yes, change the channel please. | Yes, change the channel, please. | 0/5 |
 | `s4-channel-after-yes` | female | My Wi-Fi is slow in the evenings. Q N 1 0 0 0 0 4, PIN 2 4 6 8. | My Wi-Fi is slow in the evenings. QN-100004, PIN 2 4 6 8. | 0/11 |
@@ -80,7 +82,7 @@
 | `handover-at-once` | male | I don't want to talk to a bot. Put me through to a human now. | I don't want to talk to a bot. Put me through to a human now. | 0/16 |
 | `handover-at-once` | female | I don't want to talk to a bot. Put me through to a human now. | I don't want to talk to a bot. Put me through to a human now. | 0/16 |
 | `s3-offer-through-tool-bg` | male | Нямам интернет на никое устройство от сутринта. Акаунт Q N 1 0 0 0 0 3, ПИН 1 5 9 0. | Нямам интернет на никое устройство от сутринта. Акаунт QN-100003, ПИН 1 5 9 0. | 0/11 |
-| `s3-offer-through-tool-bg` | male | Да, точно така. | Yeah, exactly. | 3/3 |
+| `s3-offer-through-tool-bg` | male | Да, точно така. | Да, точно така. | 0/3 |
 | `s3-offer-through-tool-bg` | female | Нямам интернет на никое устройство от сутринта. Акаунт Q N 1 0 0 0 0 3, ПИН 1 5 9 0. | Нямам интернет на никое устройство от сутринта. Акунт QN-100003, ПИН 1 5 9 0. | 1/11 |
 | `s3-offer-through-tool-bg` | female | Да, точно така. | Да, точно така. | 0/3 |
 | `handover-bg-mid-diagnosis` | male | Нямам интернет от сутринта. Акаунт Q N 1 0 0 0 0 1, ПИН 4 8 2 1. | Нямам интернет от сутринта. Акаунт QN-100001, ПИН 4 8 2 1. | 0/8 |
@@ -92,7 +94,7 @@
 | `s5-config-handover-bg` | male | Здравейте, вчера натиснах reset на рутера и оттогава няма интернет. Акаунт Q N 1 0 0 0 0 5, ПИН 9 1 3 7. | Здравейте, вчера натиснах рисет на рутера и от тогава няма интернет. Акаунт QN-100005, ПИН 9137. | 3/14 |
 | `s5-config-handover-bg` | male | Да, точно така. | Yeah, exactly. | 3/3 |
 | `s5-config-handover-bg` | male | Номерът ми е Q N, 1 0 0, 0 0 5, ПИН 9 1 3 7. | Номерът ми е QN 1 0 0 0 0 0 5, ПИН 9137. | 1/6 |
-| `s5-config-handover-bg` | female | Здравейте, вчера натиснах reset на рутера и оттогава няма интернет. Акаунт Q N 1 0 0 0 0 5, ПИН 9 1 3 7. | Здравейте, вчера натиснах рисет на рутера и от тогава няма интернет. Акунт QN 1 0 0 0 0 0 5, ПИН 9137. | 5/14 |
+| `s5-config-handover-bg` | female | Здравейте, вчера натиснах reset на рутера и оттогава няма интернет. Акаунт Q N 1 0 0 0 0 5, ПИН 9 1 3 7. | Здравейте! Вчера натиснах рисет на рутера и от тогава няма интернет. Акунт QN 1 0 0 0 0 0 5, ПИН 9137 | 5/14 |
 | `s5-config-handover-bg` | female | Да, точно така. | Да, точно така. | 0/3 |
 | `s5-config-handover-bg` | female | Номерът ми е Q N, 1 0 0, 0 0 5, ПИН 9 1 3 7. | Номерът ми е QN-100005, ПИН 9 1 3 7. | 0/6 |
 | `grounding-bg` | male | Как мога да си платя сметката в брой? | Как мога да си платя сметката в брой? | 0/8 |

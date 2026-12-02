@@ -296,11 +296,12 @@ the README.
 - **Voice evals** (`evals/voice_evals.py`, [results](../evals/results/voice-evals.md)): 15 of the eval cases spoken by
   edge-tts (male and female, ids and PINs digit by digit, dates in words), transcribed by `transcribe_audio` with
   language detection, answered on the voice channel; a simulated caller confirms, corrects or repeats the account
-  number when the agent reads it back, inside the same turn, so the cases' own checks apply. Gemma 24/30, Qwen 20/30
-  (4 timeouts); account numbers 24/26 and 28/32 heard right, PINs all; WER EN 2.6 %, BG 15.1 % (Gemma's runs; spaced
-  digits count as one word). The failures are agent behaviour on voice: advice or a restart offered in words without
-  `search_help` or `reboot_router` (so a later "resolved" is refused for lack of a fix), one confirmation too many
-  before a technician booking.
+  number when the agent reads it back, inside the same turn, so the cases' own checks apply. Gemma 28/30, Qwen 21/30
+  (5 timeouts); account numbers 24/28 and 27/31 heard right, PINs all; WER EN 3.0 %, BG 13.2 % (Gemma's runs; spaced
+  digits count as one word). Before the voice line in the state block said "only the spoken reply is short, not the
+  work", Gemma passed 24/30: advice or a restart was offered in words without `search_help` or `reboot_router`, so a
+  later "resolved" was refused for lack of a fix. Left: a Wi-Fi channel change offered in words, and a technician
+  booking confirmed once too often after a misheard turn.
 - **Text-to-speech**: a provider interface with edge-tts (retried, per-attempt timeout), **ElevenLabs** (REST over
   `httpx`, model `eleven_flash_v2_5`, one retry on 429/5xx, the key never logged; `TTS_PROVIDER=elevenlabs`) and a
   fake. Markdown is removed; account and case numbers are read in short digit groups. In voice turns the state
