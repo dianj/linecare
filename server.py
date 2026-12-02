@@ -4,6 +4,8 @@ text-to-speech, model switching, health, and the mock enterprise systems under /
 The logic lives in the `linecare` package; this module wires it to HTTP. Run with: uvicorn server:app
 """
 import asyncio
+import base64
+import json
 import logging
 import os
 import re
@@ -16,7 +18,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from openai import APIConnectionError, APITimeoutError
 from pydantic import BaseModel, Field
 
@@ -29,6 +31,8 @@ from linecare.language import detect_language
 from linecare.lmstudio import ensure_default_model_on_startup, list_available_models, model_state, switch_model
 from linecare.session import Session
 from linecare.staff import OPERATOR, StaffSession, role_for_token
+from linecare.voice.filler import FillerVoice
+from linecare.voice.filler import phrase as filler_phrase
 from linecare.voice.speech_text import clean_for_speech
 from linecare.voice.stt import AudioTooLong, transcribe_audio
 from linecare.voice.tts import make_tts
@@ -47,7 +51,10 @@ async def lifespan(_app: FastAPI):
     threading.Thread(target=_warm_kb, daemon=True).start()
     # Cases that could not be written while the CRM was down (kept in the handover summaries).
     threading.Thread(target=_sync_pending_cases, daemon=True).start()
+    # The "One moment, I'm checking." clips, so even the first voice turn plays one without waiting for the provider.
+    warm_filler = asyncio.create_task(filler_voice.warm(tts_provider, config.TTS_VOICES))
     yield
+    warm_filler.cancel()
 
 
 def _sync_pending_cases():
@@ -170,6 +177,7 @@ def ui_tool_call(call: dict) -> dict:
 
 class ChatRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=config.MAX_MESSAGE_CHARS)
+    voice: str = Field(config.DEFAULT_VOICE_GENDER, max_length=10)   # the reply voice for a streamed turn
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -178,8 +186,10 @@ def serve_ui():
 
 
 async def run_turn(request: Request, text: str, *, channel: str = "chat", stt_ms: int = None,
-                   extra: dict = None) -> JSONResponse:
-    """One customer turn for typed or transcribed text; the same rules for both channels."""
+                   extra: dict = None, stream_voice: str = None) -> Response:
+    """One customer turn for typed or transcribed text; the same rules for both channels.
+
+    With `stream_voice` (a voice gender) the reply is streamed as NDJSON: see stream_turn. Refusals stay plain JSON."""
     cookie, entry = get_session(request)
     session, extra = entry["session"], extra or {}
     language = extra.get("spoken_language") or detect_language(text)
@@ -191,14 +201,23 @@ async def run_turn(request: Request, text: str, *, channel: str = "chat", stt_ms
         return respond({"reply": MODEL_SWITCHING[language], "tool_calls": [], "system_error": True,
                         "turn_id": remember_reply(entry, MODEL_SWITCHING[language], language),
                         "state": public_state(session), **extra}, cookie)
+    if stream_voice:
+        return stream_turn(entry, cookie, text, language, channel, stt_ms, extra, stream_voice)
+    result, model = await customer_turn(entry, text, channel, stt_ms)
+    return respond(turn_payload(entry, result, model, language, extra), cookie)
 
+
+async def customer_turn(entry: dict, text: str, channel: str, stt_ms: int | None, on_sentence=None,
+                        on_filler=None):
+    """The agent's turn under the session lock: (TurnResult, model), or (None, model) when the model failed."""
     global active_turns
+    session = entry["session"]
     async with entry["lock"]:
         active_turns += 1
         model = model_state["active"]
         try:
             result = await run_in_threadpool(run_customer_turn, session, text, model, channel=channel,
-                                             stt_ms=stt_ms)
+                                             stt_ms=stt_ms, on_sentence=on_sentence, on_filler=on_filler)
         except (APIConnectionError, APITimeoutError):
             log.error("LM Studio is not reachable at %s", config.LLM_BASE_URL)
             result = None
@@ -210,27 +229,143 @@ async def run_turn(request: Request, text: str, *, channel: str = "chat", stt_ms
             result = None
         finally:
             active_turns -= 1
-
-    if result is None:
-        return respond({"reply": TECHNICAL_PROBLEM[language], "tool_calls": [], "system_error": True,
-                        "turn_id": remember_reply(entry, TECHNICAL_PROBLEM[language], language),
-                        "state": public_state(session), **extra}, cookie)
-    if result.cap_reached:
+    if result is not None and result.cap_reached:
         log.warning("Tool loop limit reached in %s", session.conv_id)
-    tool_calls = [ui_tool_call(c) for c in result.tool_calls]
+    return result, model
+
+
+def turn_payload(entry: dict, result, model: str, language: str, extra: dict) -> dict:
+    """What the UI gets for a finished turn (the same for a plain and a streamed turn)."""
+    session = entry["session"]
+    if result is None:
+        return {"reply": TECHNICAL_PROBLEM[language], "tool_calls": [], "system_error": True,
+                "turn_id": remember_reply(entry, TECHNICAL_PROBLEM[language], language),
+                "state": public_state(session), **extra}
     reply_language = extra.get("spoken_language") or session.message_language or language
-    return respond({"reply": result.reply, "tool_calls": tool_calls, "model": model, "state": public_state(session),
-                    "turn_id": remember_reply(entry, result.reply, reply_language), **extra}, cookie)
+    return {"reply": result.reply, "tool_calls": [ui_tool_call(c) for c in result.tool_calls], "model": model,
+            "state": public_state(session), "turn_id": remember_reply(entry, result.reply, reply_language), **extra}
+
+
+def stream_turn(entry: dict, cookie: str, text: str, language: str, channel: str, stt_ms: int | None, extra: dict,
+                gender: str) -> StreamingResponse:
+    """A turn whose reply is spoken while it is written (review T18.C2). One JSON object per line:
+
+      {"type": "heard", "user_text"}            a recording: what was heard, first
+      {"type": "filler", "text", "mp3"}         "One moment, I'm checking." when round 1 asks for tools (T18.C2b);
+                                                not part of the reply (linecare/voice/filler.py)
+      {"type": "sentence", "index", "text"}     each sentence as soon as the model has finished it
+      {"type": "audio", "index", "mp3"}         its voice (base64 MP3), in order, as soon as it is synthesised
+      {"type": "done", ...}                     the same payload as a plain turn, plus timings and voice_failed
+
+    The turn runs as a task of its own, so a browser that goes away mid-reply does not leave the session locked.
+    Only sentences of the server's own reply are spoken, at most MAX_TTS_CHARS per reply (as /api/tts)."""
+    gender = gender if gender in config.TTS_VOICES else config.DEFAULT_VOICE_GENDER
+    session, loop = entry["session"], asyncio.get_running_loop()
+    started = time.perf_counter()
+    sentences: asyncio.Queue = asyncio.Queue()
+    events: asyncio.Queue = asyncio.Queue()
+    timings = {"first_sentence_ms": None, "first_audio_ms": None, "filler_audio_ms": None}
+
+    def elapsed() -> int:
+        return int((time.perf_counter() - started) * 1000)
+
+    def reply_language() -> str:
+        spoken_in = extra.get("spoken_language") or session.message_language or language
+        return spoken_in if spoken_in in config.VOICE_LANGUAGES else "en"
+
+    async def voice(index: int, sentence: str) -> bytes | None:
+        spoken = clean_for_speech(sentence)
+        if not spoken:
+            return b""
+        audio, problem = await tts_provider.synthesize(spoken, reply_language(), gender)
+        if not audio:
+            log.warning("Voice for sentence %d failed: %s", index, problem)
+        return audio
+
+    async def speak_in_order():
+        """Starts each sentence's synthesis at once (they overlap) and sends the audio in sentence order."""
+        pending, budget, index = [], config.MAX_TTS_CHARS, 0
+        while (sentence := await sentences.get()) is not None:
+            if sentence is FILLER:
+                audio = await filler_voice.audio(tts_provider, reply_language(), gender)
+                if audio and index == 0:
+                    timings["filler_audio_ms"] = elapsed()
+                    await events.put({"type": "filler", "text": filler_phrase(reply_language()),
+                                      "mp3": base64.b64encode(audio).decode("ascii")})
+                continue
+            await events.put({"type": "sentence", "index": index, "text": sentence})
+            if timings["first_sentence_ms"] is None:
+                timings["first_sentence_ms"] = elapsed()
+            if budget > 0:
+                budget -= len(sentence)
+                pending.append((index, asyncio.create_task(voice(index, sentence))))
+            index += 1
+            while pending and pending[0][1].done():
+                await send_audio(*pending.pop(0))
+        for item in pending:
+            await send_audio(*item)
+
+    audio_parts, failed = [], []
+
+    async def send_audio(index: int, task: asyncio.Task):
+        audio = await task
+        if audio is None:
+            failed.append(index)
+        elif audio:
+            audio_parts.append(audio)
+            if timings["first_audio_ms"] is None:
+                timings["first_audio_ms"] = elapsed()
+            await events.put({"type": "audio", "index": index, "mp3": base64.b64encode(audio).decode("ascii")})
+
+    async def run():
+        speaker = asyncio.create_task(speak_in_order())
+        result, model = await customer_turn(
+            entry, text, channel, stt_ms, on_sentence=lambda s: loop.call_soon_threadsafe(sentences.put_nowait, s),
+            on_filler=lambda: loop.call_soon_threadsafe(sentences.put_nowait, FILLER))
+        loop.call_soon_threadsafe(sentences.put_nowait, None)
+        await speaker
+        payload = turn_payload(entry, result, model, language, extra)
+        if result is not None and audio_parts and not failed:
+            # The whole reply's voice is kept, so "play again" (POST /api/tts/{turn_id}) needs no new synthesis.
+            entry["replies"][payload["turn_id"]]["audio"][gender] = b"".join(audio_parts)
+        timings["total_ms"] = elapsed()
+        log.info("Streamed turn in %s: first sentence %s ms, first audio %s ms, total %s ms", session.conv_id,
+                 timings["first_sentence_ms"], timings["first_audio_ms"], timings["total_ms"])
+        await events.put({"type": "done", **payload, "timings": timings, "voice_failed": bool(failed)})
+        await events.put(None)
+
+    task = asyncio.create_task(run())
+    background_turns.add(task)
+    task.add_done_callback(background_turns.discard)
+
+    async def body():
+        if extra.get("user_text"):
+            yield json.dumps({"type": "heard", "user_text": extra["user_text"]}, ensure_ascii=False) + "\n"
+        while (event := await events.get()) is not None:
+            yield json.dumps(event, ensure_ascii=False) + "\n"
+
+    response = StreamingResponse(body(), media_type="application/x-ndjson",
+                                 headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+    response.set_cookie(SESSION_COOKIE, cookie, httponly=True, samesite="lax")
+    return response
+
+
+FILLER = object()               # in a streamed turn's sentence queue: say the filler phrase here
+background_turns: set = set()   # streamed turns still running (a reference, so they are not garbage collected)
 
 
 @app.post("/api/customer/chat")
-async def customer_chat(body: ChatRequest, request: Request):
-    return rate_limited(request, "chat") or await run_turn(request, body.text.strip())
+async def customer_chat(body: ChatRequest, request: Request, stream: bool = Query(False)):
+    """A typed message. With ?stream=1 the reply comes sentence by sentence with its voice (see stream_turn)."""
+    return rate_limited(request, "chat") or await run_turn(request, body.text.strip(),
+                                                           stream_voice=body.voice if stream else None)
 
 
 @app.post("/api/customer/voice")
-async def customer_voice(request: Request, audio: UploadFile = File(...), language: str = Form("auto")):
-    """A recorded message: Whisper on the CPU, spoken account numbers normalised, then the normal turn."""
+async def customer_voice(request: Request, audio: UploadFile = File(...), language: str = Form("auto"),
+                         voice: str = Form(config.DEFAULT_VOICE_GENDER), stream: bool = Query(False)):
+    """A recorded message: Whisper on the CPU, spoken account numbers normalised, then the normal turn (streamed
+    with ?stream=1)."""
     if refused := rate_limited(request, "chat"):
         return refused
     raw = await audio.read()
@@ -264,10 +399,12 @@ async def customer_voice(request: Request, audio: UploadFile = File(...), langua
     # The transcript goes back to the UI so the customer sees what was heard (in their own chat only); it is
     # redacted before it is stored or sent to the model again, like typed text.
     return await run_turn(request, text, channel="voice", stt_ms=stt_ms,
-                          extra={"user_text": text, "spoken_language": spoken_language})
+                          extra={"user_text": text, "spoken_language": spoken_language},
+                          stream_voice=voice if stream else None)
 
 
 tts_provider = make_tts()
+filler_voice = FillerVoice()
 
 
 @app.post("/api/tts/{turn_id}")

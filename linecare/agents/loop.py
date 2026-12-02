@@ -1,6 +1,8 @@
 """The shared tool-calling loop: model -> tool calls -> results -> model, until it answers or hits the cap."""
+import threading
 import time
 from collections.abc import Callable
+from types import SimpleNamespace
 
 from openai import APIConnectionError, APITimeoutError, InternalServerError, OpenAI, RateLimitError
 
@@ -49,13 +51,66 @@ def _complete(deadline: float, **request):
                 raise
 
 
+def _streamed(deadline: float, on_text: Callable[[str], None], **request):
+    """Like _complete, but the answer arrives as server-sent events: each text piece goes to `on_text` at once, the
+    tool calls are put together from their pieces. A retry only before any text went out (it cannot be taken back);
+    a stream still running at the end of the budget is closed and the turn is a TurnTimeout."""
+    for attempt in range(llm_client.max_retries + 1):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TurnTimeout(f"no answer within {config.TURN_BUDGET_SECONDS:.0f} s")
+        sent_text = False
+        try:
+            stream = llm_client.with_options(timeout=min(config.LLM_TIMEOUT_SECONDS, remaining),
+                                             max_retries=0).chat.completions.create(stream=True, **request)
+            # A model that stalls in the middle of the answer: close the stream when the budget runs out.
+            watchdog = threading.Timer(remaining, stream.close)
+            watchdog.daemon = True
+            watchdog.start()
+            try:
+                content, calls = [], {}
+                for chunk in stream:
+                    if time.monotonic() >= deadline:
+                        raise TurnTimeout(f"no answer within {config.TURN_BUDGET_SECONDS:.0f} s")
+                    if not chunk.choices:
+                        continue
+                    delta = chunk.choices[0].delta
+                    if delta.content:
+                        content.append(delta.content)
+                        sent_text = True
+                        on_text(delta.content)
+                    for piece in delta.tool_calls or []:
+                        call = calls.setdefault(piece.index, {"id": None, "name": "", "arguments": ""})
+                        call["id"] = piece.id or call["id"]
+                        if piece.function:
+                            call["name"] += piece.function.name or ""
+                            call["arguments"] += piece.function.arguments or ""
+            finally:
+                watchdog.cancel()
+                stream.close()
+        except TurnTimeout:
+            raise
+        except Exception as exc:
+            if time.monotonic() >= deadline - 0.05:
+                raise TurnTimeout(f"no answer within {config.TURN_BUDGET_SECONDS:.0f} s") from exc
+            if sent_text or not isinstance(exc, RETRYABLE) or attempt == llm_client.max_retries:
+                raise
+            continue
+        tool_calls = [SimpleNamespace(id=c["id"] or f"call_{i}", type="function",
+                                      function=SimpleNamespace(name=c["name"], arguments=c["arguments"]))
+                      for i, c in sorted(calls.items())]
+        return SimpleNamespace(content="".join(content), tool_calls=tool_calls or None)
+
+
 def run_tool_loop(*, model: str, system_prompt: Callable[[], str], tools: list, history: list,
                   execute: Callable[[str, str], str], after_round: Callable[[], None] = None,
-                  max_rounds: int = None) -> tuple:
+                  max_rounds: int = None, on_text: Callable[[str], None] = None) -> tuple:
     """Run one user turn. Mutates `history`. Returns (final message, rounds, llm_ms).
 
     `system_prompt` is called on every round, so state changes from tools (e.g. a verified identity) reach the
-    model at once. `after_round` runs after each round of tool calls (used for redaction).
+    model at once. `after_round` runs after each round of tool calls (used for redaction). With `on_text` the model's
+    answers are streamed and every text piece goes there as it arrives (text before a tool call too, followed by a
+    blank line); the tools still run only after their round is complete.
     """
     max_rounds = config.MAX_TOOL_ROUNDS if max_rounds is None else max_rounds
     extra = {"reasoning_effort": config.LLM_REASONING_EFFORT} if config.LLM_REASONING_EFFORT else {}
@@ -63,12 +118,17 @@ def run_tool_loop(*, model: str, system_prompt: Callable[[], str], tools: list, 
     deadline = time.monotonic() + config.TURN_BUDGET_SECONDS
     for _ in range(max_rounds + 1):
         started = time.perf_counter()
-        response = _complete(deadline, model=model, tools=tools, temperature=0.2, **extra,
-                             messages=[{"role": "system", "content": system_prompt()}] + history)
+        request = dict(model=model, tools=tools, temperature=0.2, **extra,
+                       messages=[{"role": "system", "content": system_prompt()}] + history)
+        if on_text:
+            msg = _streamed(deadline, on_text, **request)
+        else:
+            msg = _complete(deadline, **request).choices[0].message
         llm_ms += int((time.perf_counter() - started) * 1000)
-        msg = response.choices[0].message
         if not msg.tool_calls:
             break
+        if on_text and (msg.content or "").strip():
+            on_text("\n\n")      # text before a tool call ("Let me check.") is a sentence of its own
         rounds += 1
         history.append(assistant_message_to_dict(msg))
         for tc in msg.tool_calls:

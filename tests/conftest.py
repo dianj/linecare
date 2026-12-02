@@ -100,7 +100,11 @@ def app_url(fake_lm):
 
     import uvicorn
 
-    app = importlib.import_module("server").app
+    from linecare.voice.tts import FakeTTS
+
+    server = importlib.import_module("server")
+    app = server.app
+    real_tts, server.tts_provider = server.tts_provider, FakeTTS()   # start-up warms the filler clips: no network
     port = _free_port()
     uv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=uv.run, daemon=True)
@@ -113,6 +117,7 @@ def app_url(fake_lm):
     yield f"http://127.0.0.1:{port}"
     uv.should_exit = True
     thread.join(timeout=5)
+    server.tts_provider = real_tts
 
 
 def pytest_collection_modifyitems(items):

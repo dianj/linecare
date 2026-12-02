@@ -250,6 +250,9 @@ const hint = document.getElementById('hint');
 const player = new Audio();
 const MAX_RECORD_MS = 30000;
 let recorder = null, chunks = [], recordTimer = null;
+let turnInFlight = Promise.resolve();   // the running turn; a hands-free turn waits for it before it is sent
+let replyMuted = false;                 // the customer talked over this turn's reply: drop the rest of its audio
+let agentSpeaking = false;              // the agent's voice is playing (hands-free detection is stricter then)
 
 // Every model or user text is set with textContent: nothing from the conversation is parsed as HTML.
 function el(tag, className, text) {
@@ -370,23 +373,40 @@ function setBusy(busy, text) {
     hint.textContent = text || '';
 }
 
-// One request for typed text (JSON) or a recording (multipart); the reply is shown the same way.
-async function postTurn(request, typingText) {
+function voiceRepliesOn() {
+    return document.getElementById('voiceReplies').checked;
+}
+
+function showTurn(data) {
+    // A recording: show what was heard as the customer's message.
+    if (data.user_text) messages.appendChild(el('div', 'msg user', `🎤 ${data.user_text}`));
+    const bubble = addMessage('bot', data.reply, data.tool_calls, data.system_error);
+    renderState(data.state);
+    addQuickReplies(bubble, data.state);
+    return bubble;
+}
+
+// One request for typed text (JSON) or a recording (multipart); the reply is shown the same way. With voice
+// replies on, the request asks for a streamed reply (?stream=1): the server sends one JSON object per line, each
+// sentence as soon as the model has written it and its voice right after, so the reply starts playing early.
+function postTurn(request, typingText) {
+    turnInFlight = runTurn(request, typingText);
+    return turnInFlight;
+}
+
+async function runTurn(request, typingText) {
+    replyMuted = false;
     const typing = addMessage('bot typing', typingText);
     setBusy(true);
     try {
         const response = await fetch(request.url, request.options);
+        const streamed = (response.headers.get('Content-Type') || '').startsWith('application/x-ndjson');
+        if (streamed) { await readStreamedTurn(response, typing); return; }
         const data = await response.json();
         typing.remove();
         if (!response.ok) { addMessage('bot', data.message || 'Something went wrong.', [], true); return; }
-        // A recording: show what was heard as the customer's message.
-        if (data.user_text) messages.appendChild(el('div', 'msg user', `🎤 ${data.user_text}`));
-        const bubble = addMessage('bot', data.reply, data.tool_calls, data.system_error);
-        renderState(data.state);
-        addQuickReplies(bubble, data.state);
-        if (document.getElementById('voiceReplies').checked && !data.system_error) {
-            speak(data.turn_id);
-        }
+        showTurn(data);
+        if (voiceRepliesOn() && !data.system_error) speak(data.turn_id);
     } catch (e) {
         typing.remove();
         addMessage('bot', 'The server is not reachable.', [], true);
@@ -396,10 +416,54 @@ async function postTurn(request, typingText) {
     }
 }
 
+async function readStreamedTurn(response, typing) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '', draft = null, done = null;
+    stopSpeaking();
+    const handle = (event) => {
+        if (event.type === 'heard') {
+            messages.insertBefore(el('div', 'msg user', `🎤 ${event.user_text}`), typing);
+        } else if (event.type === 'filler') {
+            // Said while the agent checks; not part of the reply, so it only replaces the "checking" text.
+            typing.textContent = event.text;
+            queueAudio(event.mp3);
+        } else if (event.type === 'sentence') {
+            if (!draft) { draft = addMessage('bot', ''); typing.remove(); }
+            draft.textContent += (draft.textContent ? ' ' : '') + event.text;
+            messages.scrollTop = messages.scrollHeight;
+        } else if (event.type === 'audio') {
+            queueAudio(event.mp3);
+        } else if (event.type === 'done') {
+            done = event;
+        }
+    };
+    for (;;) {
+        const {value, done: finished} = await reader.read();
+        if (value) buffer += decoder.decode(value, {stream: true});
+        let newline;
+        while ((newline = buffer.indexOf('\n')) >= 0) {
+            const line = buffer.slice(0, newline).trim();
+            buffer = buffer.slice(newline + 1);
+            if (line) handle(JSON.parse(line));
+        }
+        if (finished) break;
+    }
+    typing.remove();
+    if (draft) draft.remove();
+    if (!done) { addMessage('bot', 'The reply was cut off. Please try again.', [], true); return; }
+    // The finished turn replaces the draft: the same bubble as a plain reply (tool chips, sources, quick replies).
+    showTurn({...done, user_text: undefined});
+    if (done.system_error) stopSpeaking();
+    else if (done.voice_failed) hint.textContent = 'Part of the voice reply is not available right now.';
+}
+
 function sendMessage(text) {
     addMessage('user', text);
-    postTurn({url: '/api/customer/chat', options: {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text}),
+    const voice = voiceRepliesOn();
+    const body = {text, voice: document.getElementById('voiceGender').value};
+    postTurn({url: voice ? '/api/customer/chat?stream=1' : '/api/customer/chat', options: {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
     }}, 'LineCare is checking…');
 }
 
@@ -414,7 +478,7 @@ mic.addEventListener('click', async () => {
         hint.textContent = 'Microphone access was blocked. Allow it in the browser, or type instead.';
         return;
     }
-    player.pause();
+    stopSpeaking();
     chunks = [];
     recorder = new MediaRecorder(stream);
     recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
@@ -426,10 +490,7 @@ mic.addEventListener('click', async () => {
         mic.classList.remove('recording');
         const blob = new Blob(chunks, {type});
         if (blob.size < 1000) { setBusy(false, 'The recording was too short.'); return; }
-        const form = new FormData();
-        form.append('audio', blob, type.includes('ogg') ? 'speech.ogg' : 'speech.webm');
-        form.append('language', document.getElementById('speechLanguage').value);
-        postTurn({url: '/api/customer/voice', options: {method: 'POST', body: form}}, 'Listening and checking…');
+        sendRecording(blob, type.includes('ogg') ? 'speech.ogg' : 'speech.webm');
     };
     recorder.start();
     mic.classList.add('recording');
@@ -438,17 +499,56 @@ mic.addEventListener('click', async () => {
     recordTimer = setTimeout(() => recorder && recorder.stop(), MAX_RECORD_MS);
 });
 
+function sendRecording(blob, filename) {
+    const form = new FormData();
+    form.append('audio', blob, filename);
+    form.append('language', document.getElementById('speechLanguage').value);
+    form.append('voice', document.getElementById('voiceGender').value);
+    const url = voiceRepliesOn() ? '/api/customer/voice?stream=1' : '/api/customer/voice';
+    return postTurn({url, options: {method: 'POST', body: form}}, 'Listening and checking…');
+}
+
 // --- Voice output ---
 // The server speaks only its own replies, by turn id (the language is the reply's, kept on the server).
+// A streamed reply: each sentence's MP3 is played after the one before it.
+const audioQueue = [];
+
+function queueAudio(base64) {
+    if (replyMuted) return;
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    audioQueue.push(URL.createObjectURL(new Blob([bytes], {type: 'audio/mpeg'})));
+    if (player.paused || player.ended) playNext();
+}
+
+function playNext() {
+    const next = audioQueue.shift();
+    agentSpeaking = Boolean(next);
+    if (!next) return;
+    player.src = next;
+    player.play().catch(() => { hint.textContent = 'Voice reply could not be played.'; });
+}
+
+player.addEventListener('ended', () => {
+    URL.revokeObjectURL(player.src);
+    playNext();
+});
+
+function stopSpeaking() {
+    agentSpeaking = false;
+    player.pause();
+    for (const url of audioQueue.splice(0)) URL.revokeObjectURL(url);
+}
+
 async function speak(turnId) {
     if (!turnId) return;
-    player.pause();
+    stopSpeaking();
     const form = new FormData();
     form.append('gender', document.getElementById('voiceGender').value);
     try {
         const response = await fetch(`/api/tts/${encodeURIComponent(turnId)}`, {method: 'POST', body: form});
         if (!response.ok) { hint.textContent = 'Voice reply is not available right now.'; return; }
         player.src = URL.createObjectURL(await response.blob());
+        agentSpeaking = true;
         await player.play();
     } catch {
         hint.textContent = 'Voice reply could not be played.';

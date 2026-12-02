@@ -152,7 +152,10 @@ def test_a_voice_message_shows_the_transcript_and_the_reply_is_spoken(page, app_
     expect(page.locator(".msg.user").last).to_have_text("🎤 Нямам интернет от сутринта")
     expect(page.locator(".msg.bot:not(.typing)").last).to_have_text("Съжалявам! Кажете ми номера на акаунта си.")
     page.wait_for_function("window.__played && window.__played.startsWith('blob:')")
-    assert tts.calls == [("Съжалявам! Кажете ми номера на акаунта си.", "bg", "bg-BG-KalinaNeural")]
+    # Voice replies on: the reply was streamed and each sentence spoken on its own (review T18.C2).
+    assert tts.calls == [("Съжалявам!", "bg", "bg-BG-KalinaNeural"),
+                         ("Кажете ми номера на акаунта си.", "bg", "bg-BG-KalinaNeural")]
+    assert fake_lm.requests[-1]["stream"] is True
 
 
 # --- staff views -----------------------------------------------------------------------------------------------------

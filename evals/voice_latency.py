@@ -4,8 +4,13 @@ first sound of the reply.
 20 first-turn utterances (10 English, 10 Bulgarian) are synthesised once with edge-tts as the customer's voice,
 then each goes through the real pipeline on a fresh seeded database: faster-whisper on the CPU (STT), the customer
 agent with the real model in LM Studio (LLM, all tool rounds), and the configured voice provider for the reply
-(TTS). There is no streaming yet, so time to first audio = STT + LLM + TTS. Also counted: whether the spoken account
-number came out of STT as the right `QN-` number.
+(TTS). Also counted: whether the spoken account number came out of STT as the right `QN-` number.
+
+Time to first audio is reported both ways from the same run (review T18.C2), so each pair compares one answer of
+the model: without streaming = STT + the whole turn + TTS of the whole reply; streamed = STT + the time until the
+first sentence was complete + TTS of that sentence (the app starts it at once, while the model writes the rest).
+With the filler phrase (T18.C2b), the first sound of a turn whose first round asks for tools is "One moment, I'm
+checking." from a cached clip: STT + the time until that round ended (no TTS wait), else the streamed first audio.
 
     python evals/voice_latency.py [--model gemma-4-26b-a4b-it] [--digits whole|spelled] [--output voice-latency]
 
@@ -40,6 +45,7 @@ from linecare.agents.customer import run_customer_turn  # noqa: E402
 from linecare.kb import retriever  # noqa: E402
 from linecare.session import Session  # noqa: E402
 from linecare.voice import tts  # noqa: E402
+from linecare.voice.speech_text import clean_for_speech  # noqa: E402
 from linecare.voice.stt import get_whisper_model, transcribe_audio  # noqa: E402
 
 RESULTS_DIR = os.path.join(ROOT, "evals", "results")
@@ -117,18 +123,36 @@ def main():
         heard, heard_language = transcribe_audio(clip, "auto")
         stt_ms = int((time.perf_counter() - started) * 1000)
         session = Session(conv_id=db.new_conversation("customer", args.model))
+        sentences, filler_at = [], []
         started = time.perf_counter()
-        result = run_customer_turn(session, heard, args.model, channel="voice", stt_ms=stt_ms)
+        result = run_customer_turn(session, heard, args.model, channel="voice", stt_ms=stt_ms,
+                                   on_sentence=lambda s, out=sentences: out.append((s, time.perf_counter())),
+                                   on_filler=lambda out=filler_at: out.append(time.perf_counter()))
         llm_ms = int((time.perf_counter() - started) * 1000)
+        first_sentence_ms = int((sentences[0][1] - started) * 1000) if sentences else llm_ms
+        filler_ms = int((filler_at[0] - started) * 1000) if filler_at else None
         started = time.perf_counter()
-        audio, problem = asyncio.run(reply_tts.synthesize(result.reply, heard_language, config.DEFAULT_VOICE_GENDER))
+        audio, problem = asyncio.run(reply_tts.synthesize(clean_for_speech(result.reply), heard_language,
+                                                          config.DEFAULT_VOICE_GENDER))
         tts_ms = int((time.perf_counter() - started) * 1000)
+        first = sentences[0][0] if sentences else result.reply
+        started = time.perf_counter()
+        first_audio, _ = asyncio.run(reply_tts.synthesize(clean_for_speech(first), heard_language,
+                                                          config.DEFAULT_VOICE_GENDER))
+        first_tts_ms = int((time.perf_counter() - started) * 1000)
         account_ok = None if account is None else account in re.findall(r"QN-\d{6}", heard)
         rows.append({"language": language, "said": text, "heard": heard, "heard_language": heard_language,
                      "account_ok": account_ok, "stt_ms": stt_ms, "llm_ms": llm_ms, "tts_ms": tts_ms,
-                     "first_audio_ms": stt_ms + llm_ms + tts_ms, "tts_ok": bool(audio), "tts_problem": problem,
+                     "first_audio_ms": stt_ms + llm_ms + tts_ms, "first_sentence_ms": first_sentence_ms,
+                     "first_sentence_tts_ms": first_tts_ms, "sentences": len(sentences),
+                     "streamed_first_audio_ms": stt_ms + first_sentence_ms + first_tts_ms,
+                     "filler_ms": filler_ms,
+                     "first_sound_ms": stt_ms + (filler_ms if filler_ms is not None
+                                                 else first_sentence_ms + first_tts_ms),
+                     "tts_ok": bool(audio and first_audio), "tts_problem": problem,
                      "tools": [c["name"] for c in result.tool_calls], "reply": result.reply})
-        print(f"{language} stt {stt_ms:5d}  llm {llm_ms:6d}  tts {tts_ms:5d}  account_ok={account_ok}  "
+        print(f"{language} stt {stt_ms:5d}  llm {llm_ms:6d}  tts {tts_ms:5d}  first sentence {first_sentence_ms:6d} "
+              f"+ tts {first_tts_ms:5d}  filler {filler_ms}  account_ok={account_ok}  "
               f"heard={heard!r}", flush=True)
     lmstudio.switch_model(config.MODEL_NAME)
 
@@ -140,19 +164,26 @@ def main():
              f"{len(rows)} first-turn utterances (10 English, 10 Bulgarian), synthesised once with edge-tts as the "
              f"customer; model {args.model} in LM Studio; STT faster-whisper {config.WHISPER_MODEL} on the CPU "
              f"(int8); reply voice {config.TTS_PROVIDER}; account numbers and PINs read {args.digits} "
-             f"({'digit by digit' if args.digits == 'spelled' else 'as whole numbers'}). No streaming: time to first "
-             "audio = STT + LLM + TTS. "
+             f"({'digit by digit' if args.digits == 'spelled' else 'as whole numbers'}). Without streaming, first "
+             "audio = STT + LLM (whole turn) + TTS (whole reply); streamed = STT + time to the first complete "
+             "sentence + TTS of that sentence; first sound with the filler = STT + end of the first tool round (cached "
+             "clip) when that round asked for tools, else the streamed first audio. All from the same run, so each "
+             "row compares the same answers of the model. "
              "Generated by `python evals/voice_latency.py`.", "",
              "| Language | n | STT median / p95 | LLM median / p95 | TTS median / p95 | First audio median / p95 | "
-             "Account number heard right |", "|---|---|---|---|---|---|---|"]
+             "First sentence median / p95 | First audio, streamed median / p95 | "
+             "First sound, with filler median / p95 | Filler said | Account number heard right |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
     for language in ("en", "bg", None):
         part = [r for r in rows if language is None or r["language"] == language]
         accounts = [r["account_ok"] for r in part if r["account_ok"] is not None]
         cells = [f"{statistics.median(r[k] for r in part) / 1000:.1f} / "
                  f"{percentile([r[k] for r in part], 95) / 1000:.1f} s"
-                 for k in ("stt_ms", "llm_ms", "tts_ms", "first_audio_ms")]
+                 for k in ("stt_ms", "llm_ms", "tts_ms", "first_audio_ms", "first_sentence_ms",
+                           "streamed_first_audio_ms", "first_sound_ms")]
+        fillers = sum(r["filler_ms"] is not None for r in part)
         lines.append(f"| {language or 'all'} | {len(part)} | " + " | ".join(cells) +
-                     f" | {sum(accounts)}/{len(accounts)} |")
+                     f" | {fillers}/{len(part)} | {sum(accounts)}/{len(accounts)} |")
     failed = [r for r in rows if not r["tts_ok"]]
     if failed:
         lines += ["", f"Voice output failed for {len(failed)} replies: " + "; ".join(r["tts_problem"] for r in failed)]

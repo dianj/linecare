@@ -13,6 +13,7 @@ from linecare.redaction import redact_arguments, redact_history, redact_text
 from linecare.registry import execute_tool_call
 from linecare.session import HANDED_OVER
 from linecare.tool_schemas import CUSTOMER_TOOLS
+from linecare.voice.sentences import SentenceStream, split_sentences
 from mocks.scenarios import DEMO_BY_ACCOUNT
 
 CAP_REACHED_REPLY = ("Sorry, I could not finish that. Please tell me again what you need, or I can connect you "
@@ -37,6 +38,41 @@ class TurnResult:
     gate_wait_ms: int = 0      # time the turn waited for the "wants a person" gate after the agent's answer
 
 
+class _Speaker:
+    """Streamed turns: the model's text, cut into sentences, out to `on_sentence` as soon as each is complete.
+
+    The "wants a person" gate decides before the first sentence leaves: when it will hand over, the agent's own
+    answer is held back and the handover reply is said instead. The confirmation gate needs nothing here: it runs
+    inside the tool calls, which finish before the final answer starts."""
+
+    def __init__(self, on_sentence, hold_back):
+        self.on_sentence, self.hold_back = on_sentence, hold_back
+        self.stream, self.checked, self.muted, self.said = SentenceStream(), False, False, []
+
+    def text(self, piece: str) -> None:
+        for sentence in self.stream.feed(piece):
+            self._say(sentence)
+
+    def _say(self, sentence: str) -> None:
+        if not self.checked:
+            self.checked = True
+            self.muted = self.hold_back()
+        if not self.muted:
+            self.said.append(sentence)
+            self.on_sentence(sentence)
+
+    def finish(self, reply: str, replaced: bool) -> None:
+        """The end of the turn: the rest of the answer, or the reply that replaced it (handover, tool cap)."""
+        rest = self.stream.flush()
+        if not replaced:
+            if rest:
+                self._say(rest)
+            return
+        for sentence in split_sentences(reply):
+            self.said.append(sentence)
+            self.on_sentence(sentence)
+
+
 def _remember(session, name: str, result: dict) -> None:
     """Keep successful checks and actions for the technician policy and the handover summary."""
     if result.get("status") != "ok" or name not in DIAGNOSTIC_TOOLS + ACTION_TOOLS + ("search_help",):
@@ -57,9 +93,13 @@ def _summary(result: dict) -> str:
     return ", ".join(f"{k}={result[k]}" for k in keys if k in result) or result.get("status", "")
 
 
-def run_customer_turn(session, text: str, model: str, *, channel: str = "chat", stt_ms: int = None) -> TurnResult:
+def run_customer_turn(session, text: str, model: str, *, channel: str = "chat", stt_ms: int = None,
+                      on_sentence=None, on_filler=None) -> TurnResult:
     """Run one customer message. On success the session's history is replaced by the redacted new history.
 
+    With `on_sentence` the answer is streamed: each sentence goes there as soon as the model has written it (see
+    _Speaker). With `on_filler` too, it is called once when the model's first round asks for tools before anything
+    was said, so the caller can play a short phrase while the tools and the next rounds run (linecare/voice/filler.py).
     If the model call fails, the exception propagates and the session history is left as it was.
     """
     session.begin_turn()
@@ -74,9 +114,13 @@ def run_customer_turn(session, text: str, model: str, *, channel: str = "chat", 
     history = list(session.history) + [{"role": "user", "content": text}]
     calls: list = []
     tools_ms = 0
+    filler_asked = False
 
     def execute(name: str, raw_arguments: str) -> str:
-        nonlocal tools_ms
+        nonlocal tools_ms, filler_asked
+        if on_filler and speaker and not filler_asked and not speaker.said:
+            filler_asked = True      # the first tool call of the turn, and the customer has heard nothing yet
+            on_filler()
         started = time.perf_counter()
         result = execute_tool_call("customer", session, name, raw_arguments)
         _remember(session, name, result)
@@ -97,18 +141,31 @@ def run_customer_turn(session, text: str, model: str, *, channel: str = "chat", 
         if session.secrets or session.verified:
             redact_history(history, session.secrets, session.identity_phase_upto)
 
+    speaker = None
+    if on_sentence:
+        speaker = _Speaker(on_sentence, hold_back=lambda: wants_human is not None and session.state != HANDED_OVER
+                           and decisions.wants_human(wants_human.result()))
+    turn_start = len(history)
     msg, rounds, llm_ms = run_tool_loop(
         model=model, system_prompt=lambda: build_customer_prompt(session.state_block()), tools=CUSTOMER_TOOLS,
-        history=history, execute=execute, after_round=after_round)
+        history=history, execute=execute, after_round=after_round, on_text=speaker.text if speaker else None)
 
     cap_reached = bool(msg.tool_calls)
     reply = CAP_REACHED_REPLY if cap_reached else (msg.content or "").strip()
+    last_message = reply     # the model already has its earlier text in the tool-call messages of this turn
+    if speaker and not cap_reached:
+        # Text the model wrote before a tool call was spoken, so it is part of the reply the customer sees.
+        said_before = [m["content"].strip() for m in history[turn_start:]
+                       if m["role"] == "assistant" and m.get("tool_calls") and (m.get("content") or "").strip()]
+        reply = "\n\n".join(said_before + ([reply] if reply else []))
     started = time.perf_counter()
     handover_reply = _finish_wants_human_gate(session, wants_human, execute, calls)
     gate_wait_ms = int((time.perf_counter() - started) * 1000) if wants_human else 0
     if handover_reply:
-        reply = handover_reply
-    history.append({"role": "assistant", "content": reply})
+        reply = last_message = handover_reply
+    if speaker:
+        speaker.finish(reply, replaced=bool(handover_reply) or cap_reached or speaker.muted)
+    history.append({"role": "assistant", "content": last_message})
     redact_history(history, session.secrets, session.identity_phase_upto)
 
     trimmed = trim_history(history)

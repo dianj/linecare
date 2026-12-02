@@ -23,6 +23,7 @@ class FakeLMStudio:
         self.loaded = {"gemma-4-26b-a4b-it"}
         self.fail_count = 0      # simulate an LLM outage: answer the next N completions with HTTP 500
         self.delay_s = 0         # simulate a slow model: wait this long before answering a completion
+        self.stream_delay_s = 0  # with stream=True: wait this long between text chunks
         self.lock = threading.Lock()
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self.port = self.server.server_address[1]
@@ -46,6 +47,15 @@ class FakeLMStudio:
             self.requests.clear()
             self.fail_count = 0
             self.delay_s = 0
+            self.stream_delay_s = 0
+
+    def script_preamble(self, text, name, args, reply="Done."):
+        """Queue a round with text before its tool call ("Let me check."), then the final reply."""
+        with self.lock:
+            self.queue.append({"content": text, "tool_calls": [
+                {"id": f"call_{uuid.uuid4().hex[:8]}", "type": "function",
+                 "function": {"name": name, "arguments": json.dumps(args)}}]})
+            self.queue.append({"content": reply})
 
     def script(self, *tool_calls, reply="Done."):
         """Queue one turn: optional tool calls [(name, args), ...] followed by a final text reply."""
@@ -97,6 +107,38 @@ class FakeLMStudio:
                 self.end_headers()
                 self.wfile.write(body)
 
+            def _stream(self, message, model):
+                """The same message as server-sent events: the text a few characters at a time, then the tool
+                calls (one delta each, as LM Studio sends them), then [DONE]."""
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                base = {"id": f"chatcmpl-{uuid.uuid4().hex[:8]}", "object": "chat.completion.chunk",
+                        "created": int(time.time()), "model": model}
+
+                def event(delta, finish=None):
+                    chunk = {**base, "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
+                    self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
+                    self.wfile.flush()
+
+                try:
+                    event({"role": "assistant", "content": ""})
+                    text = message.get("content") or ""
+                    for start in range(0, len(text), 7):
+                        event({"content": text[start:start + 7]})
+                        if fake.stream_delay_s:
+                            time.sleep(fake.stream_delay_s)
+                    for index, call in enumerate(message.get("tool_calls") or []):
+                        event({"tool_calls": [{"index": index, "id": call["id"], "type": "function",
+                                               "function": {"name": call["function"]["name"], "arguments": ""}}]})
+                        event({"tool_calls": [{"index": index,
+                                               "function": {"arguments": call["function"]["arguments"]}}]})
+                    event({}, "tool_calls" if message.get("tool_calls") else "stop")
+                    self.wfile.write(b"data: [DONE]\n\n")
+                    self.wfile.flush()
+                except OSError:
+                    pass     # the client closed the stream (a turn past its time budget)
+
             def _body(self):
                 length = int(self.headers.get("Content-Length") or 0)
                 return json.loads(self.rfile.read(length) or b"{}")
@@ -128,6 +170,8 @@ class FakeLMStudio:
                     message = {"role": "assistant", "content": msg.get("content")}
                     if msg.get("tool_calls"):
                         message["tool_calls"] = msg["tool_calls"]
+                    if payload.get("stream"):
+                        return self._stream(message, payload.get("model", ""))
                     return self._send(200, {
                         "id": f"chatcmpl-{uuid.uuid4().hex[:8]}", "object": "chat.completion",
                         "created": int(time.time()), "model": payload.get("model", ""),
