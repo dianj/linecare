@@ -187,6 +187,14 @@ procedure for the handover reason. The model then writes five labelled lines (su
 next step, a draft reply marked "review before sending"); the UI shows the credits from the tool results in a
 table, not from the model's text.
 
+**Live handover** (`linecare/live_chat.py`, review T18.E1): once a conversation is handed over, the customer's
+messages no longer reach the model. They are stored redacted (like turns) in `live_messages` for the handover, and
+the operator who claimed it answers from the console's "Chat with the customer"; the answer appears in the
+customer's chat marked "Colleague". Claim and close add a notice in the handover's language; after the close the
+customer's messages are refused and the chat has ended. Only the claiming operator can write (other operators and
+technicians are refused), and every operator message is audited. Both pages poll every 2 s, as for the assist; a
+voice message after the handover is transcribed and passed on as text (the operator's replies are not spoken).
+
 **Credit questions in the helpdesk chat**: for operators the overview also lists `compensation_checks`, one
 `calculate_compensation` call per event on record (the same list the assist uses). When an operator's message names
 an account and asks about money (EN/BG words), code runs the overview and every check before the model answers, the
@@ -327,6 +335,8 @@ pending_crm_sync, kb_sources, sentiment, suggested_next_step, transcript_turns`.
 | `POST /api/operator/handovers/{id}/claim` | claim; starts the assist job, returns at once (operator) |
 | `GET /api/operator/handovers/{id}/assist` | `pending` / `ready` / `failed` with the card (operator) |
 | `POST /api/operator/handovers/{id}/close` | close with a note that goes to the case (the operator who claimed it) |
+| `GET/POST /api/operator/handovers/{id}/messages` | the live chat with the customer (`?after=` id); writing only by the operator who claimed it, audited |
+| `GET /api/customer/live` | the colleague's messages and notices after a handover (`?after=` id) and the handover status |
 | `POST /api/helpdesk/chat`, `POST /api/helpdesk/reset` | one helpdesk turn (any staff role), new conversation |
 | `GET /api/conversations/{id}` | a stored (redacted) transcript, audited |
 | `GET /api/metrics?from=&to=&model=` | KPIs of the customer conversations (any staff role; dates `YYYY-MM-DD`) |
@@ -405,5 +415,5 @@ technician), the metrics tab (§12) and the ElevenLabs voices (§10) are built. 
 hybrid BM25 ranking and more Bulgarian articles for the two retrieval misses.
 
 Limitations: fictional data only; demo cookie sessions and demo staff tokens, no real authentication; one LLM at a
-time on a local GPU; edge-tts sends reply text to an online service; operators cannot write to the customer's chat
-(the draft reply is copied by hand); two answerable questions fall below the retrieval threshold (§8.4).
+time on a local GPU; edge-tts sends reply text to an online service; two answerable questions fall below the
+retrieval threshold (§8.4).

@@ -85,6 +85,15 @@ CREATE TABLE IF NOT EXISTS assists (
     started_at TEXT NOT NULL,
     finished_at TEXT
 );
+-- Live handover chat (ARCHITECTURE.md §7a): the customer and the operator who claimed the handover, redacted.
+CREATE TABLE IF NOT EXISTS live_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    handover_id TEXT NOT NULL REFERENCES handovers(handover_id),
+    sender TEXT NOT NULL CHECK (sender IN ('customer', 'operator', 'system')),
+    text_redacted TEXT NOT NULL,
+    staff_id TEXT,
+    created_at TEXT NOT NULL
+);
 -- Failed identity checks per account number, across conversations (ARCHITECTURE.md §6.1). Kept for any number
 -- that was tried, also numbers that do not exist, so a lock does not reveal which accounts exist.
 CREATE TABLE IF NOT EXISTS identity_locks (

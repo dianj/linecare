@@ -22,14 +22,14 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingRes
 from openai import APIConnectionError, APITimeoutError
 from pydantic import BaseModel, Field
 
-from linecare import config, db, handover_queue, metrics, ratelimit
+from linecare import config, db, handover_queue, live_chat, metrics, ratelimit
 from linecare.agents.customer import run_customer_turn
 from linecare.agents.helpdesk import run_assist, run_helpdesk_turn
 from linecare.agents.loop import TurnTimeout, llm_client
 from linecare.kb import retriever
 from linecare.language import detect_language
 from linecare.lmstudio import ensure_default_model_on_startup, list_available_models, model_state, switch_model
-from linecare.session import Session
+from linecare.session import HANDED_OVER, Session
 from linecare.staff import OPERATOR, StaffSession, role_for_token
 from linecare.voice.filler import FillerVoice
 from linecare.voice.filler import phrase as filler_phrase
@@ -206,6 +206,8 @@ async def run_turn(request: Request, text: str, *, channel: str = "chat", stt_ms
     language = extra.get("spoken_language") or detect_language(text)
     if not text:
         return respond({"error_code": "empty", "message": "Type a message."}, cookie, 400)
+    if session.state == HANDED_OVER and session.handover_id:
+        return live_turn(cookie, session, text, extra)
     if entry["lock"].locked():
         return respond({"error_code": "busy", "message": "Please wait for the previous reply."}, cookie, 409)
     if model_state["switching"]:
@@ -216,6 +218,18 @@ async def run_turn(request: Request, text: str, *, channel: str = "chat", stt_ms
         return stream_turn(entry, cookie, text, language, channel, stt_ms, extra, stream_voice)
     result, model = await customer_turn(entry, text, channel, stt_ms)
     return respond(turn_payload(entry, result, model, language, extra), cookie)
+
+
+def live_turn(cookie: str, session: Session, text: str, extra: dict) -> JSONResponse:
+    """After a handover the assistant is silent (review T18.E1): the message goes to the operator's live chat,
+    redacted like any stored customer text. A closed handover ends the chat."""
+    try:
+        sent = live_chat.from_customer(session.handover_id, text, session.secrets)
+    except handover_queue.QueueError as e:
+        return respond({"error_code": e.code, "message": e.message, "state": public_state(session), **extra},
+                       cookie, 409)
+    return respond({"live": True, "live_id": sent["id"], "handover_status": sent["status"],
+                    "state": public_state(session), **extra}, cookie)
 
 
 async def customer_turn(entry: dict, text: str, channel: str, stt_ms: int | None, on_sentence=None,
@@ -464,6 +478,18 @@ def customer_state(request: Request):
     return respond({"state": public_state(sessions[cookie]["session"])}, cookie)
 
 
+@app.get("/api/customer/live")
+def customer_live(request: Request, after: int = Query(0, ge=0)):
+    """The colleague's messages and notices after message `after` (the UI polls this after a handover)."""
+    entry = sessions.get(request.cookies.get(SESSION_COOKIE))
+    if entry is None or not entry["session"].handover_id:
+        return JSONResponse({"error_code": "no_handover", "message": "This conversation was not handed over."},
+                            status_code=404)
+    data = live_chat.messages(entry["session"].handover_id, after)
+    data["messages"] = [m for m in data["messages"] if m["sender"] != "customer"]   # the customer has their own
+    return data
+
+
 @app.get("/api/demo-customers")
 def demo_customers():
     """Fictional demo accounts for the presenter (the UI shows them; nothing is filled in automatically). They
@@ -520,6 +546,10 @@ class StaffLogin(BaseModel):
 
 class StaffChatRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=config.MAX_MESSAGE_CHARS)
+
+
+class LiveMessage(BaseModel):
+    text: str = Field(..., min_length=1, max_length=live_chat.MAX_CHARS)
 
 
 class CloseRequest(BaseModel):
@@ -616,6 +646,7 @@ def operator_claim(handover_id: str, request: Request):
         return staff_reply({"error_code": e.code, "message": e.message}, 404 if e.code == "not_found" else 409)
     entry["staff"].handover_id = handover_id
     db.audit(entry["staff"].staff_id, OPERATOR, "claim_handover", None, handover_id)
+    live_chat.notice(handover_id, "joined")
     handover_queue.assist_started(handover_id)
     # The claim returns at once; the assist (10-30 s on Gemma) runs in the background and the UI polls for it.
     threading.Thread(target=_assist_job, args=(entry, handover_id, model_state["active"]), daemon=True).start()
@@ -643,7 +674,28 @@ def operator_close(handover_id: str, body: CloseRequest, request: Request):
         return staff_reply({"error_code": "crm_unavailable", "message": "The CRM is not reachable; try again."}, 503)
     if entry["staff"].handover_id == handover_id:
         entry["staff"].handover_id = None
+    live_chat.notice(handover_id, "closed")
     return result
+
+
+@app.get("/api/operator/handovers/{handover_id}/messages")
+def operator_live(handover_id: str, request: Request, after: int = Query(0, ge=0)):
+    """The live chat with the customer after message `after` (review T18.E1)."""
+    staff_entry(request, OPERATOR)
+    try:
+        return live_chat.messages(handover_id, after)
+    except handover_queue.QueueError as e:
+        return staff_reply({"error_code": e.code, "message": e.message}, 404)
+
+
+@app.post("/api/operator/handovers/{handover_id}/messages")
+def operator_live_send(handover_id: str, body: LiveMessage, request: Request):
+    """A message into the customer's chat; only by the operator who claimed the handover (audited)."""
+    entry = staff_entry(request, OPERATOR)
+    try:
+        return live_chat.from_operator(handover_id, entry["staff"], body.text)
+    except handover_queue.QueueError as e:
+        return staff_reply({"error_code": e.code, "message": e.message}, 404 if e.code == "not_found" else 409)
 
 
 def ui_staff_call(call: dict) -> dict:

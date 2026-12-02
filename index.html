@@ -32,6 +32,10 @@
     .msg.bot { align-self: flex-start; background: var(--panel-2); border-bottom-left-radius: 4px; }
     .msg.bot.error { border: 1px solid var(--bad); }
     .msg.typing { color: var(--muted); }
+    /* Live handover (review T18.E1): a colleague's messages and the join/close notices in the same chat. */
+    .msg.colleague { align-self: flex-start; background: var(--panel-2); border-left: 3px solid var(--accent); border-bottom-left-radius: 4px; }
+    .msg.colleague::before { content: "Colleague"; display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .msg.notice { align-self: center; max-width: 100%; padding: 2px 8px; color: var(--muted); font-size: 13px; }
     .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; white-space: normal; }
     .tool { font: 12px ui-monospace, Consolas, monospace; background: #0b1015; border: 1px solid var(--line); border-radius: 6px; padding: 3px 7px; }
     .tool::before { content: "●"; margin-right: 5px; color: var(--ok); }
@@ -386,10 +390,56 @@ function voiceRepliesOn() {
 function showTurn(data) {
     // A recording: show what was heard as the customer's message.
     if (data.user_text) messages.appendChild(el('div', 'msg user', `🎤 ${data.user_text}`));
-    const bubble = addMessage('bot', data.reply, data.tool_calls, data.system_error);
     renderState(data.state);
+    startLive(data.state);
+    if (data.live) {                      // after a handover the message went to the colleague: no reply from the bot
+        if (data.handover_status === 'queued' && !queuedNoticeShown) {
+            queuedNoticeShown = true;
+            addMessage('notice', 'Your colleague will see your messages as soon as they join.');
+        }
+        return null;
+    }
+    const bubble = addMessage('bot', data.reply, data.tool_calls, data.system_error);
     addQuickReplies(bubble, data.state);
     return bubble;
+}
+
+// --- Live handover (review T18.E1): after a handover the bot is silent and a colleague answers in this chat ---
+let liveAfter = 0, liveTimer = null, liveOn = false, queuedNoticeShown = false;
+
+function startLive(state) {
+    if (!state || !state.handover_id || liveOn) return;
+    liveOn = true;
+    pollLive();
+}
+
+function stopLive() {
+    clearTimeout(liveTimer);
+    liveOn = false;
+    liveAfter = 0;
+    queuedNoticeShown = false;
+}
+
+async function pollLive() {
+    clearTimeout(liveTimer);
+    if (!liveOn) return;
+    let data;
+    try {
+        const response = await fetch(`/api/customer/live?after=${liveAfter}`);
+        if (!response.ok) { liveOn = false; return; }           // not handed over (a new conversation)
+        data = await response.json();
+    } catch {
+        liveTimer = setTimeout(pollLive, 5000);
+        return;
+    }
+    if (!liveOn) return;
+    for (const m of data.messages) {
+        if (m.id <= liveAfter) continue;
+        liveAfter = m.id;
+        addMessage(m.sender === 'operator' ? 'colleague' : 'notice', m.text);
+    }
+    if (data.status === 'closed') { liveOn = false; return; }
+    liveTimer = setTimeout(pollLive, 2000);
 }
 
 // One request for typed text (JSON) or a recording (multipart); the reply is shown the same way. With voice
@@ -412,7 +462,7 @@ async function runTurn(request, typingText) {
         typing.remove();
         if (!response.ok) { addMessage('bot', data.message || 'Something went wrong.', [], true); return; }
         showTurn(data);
-        if (voiceRepliesOn() && !data.system_error) speak(data.turn_id);
+        if (voiceRepliesOn() && !data.system_error && !data.live) speak(data.turn_id);
     } catch (e) {
         typing.remove();
         addMessage('bot', 'The server is not reachable.', [], true);
@@ -638,6 +688,7 @@ input.addEventListener('keydown', (event) => {
 });
 document.getElementById('newChat').addEventListener('click', async () => {
     const data = await (await fetch('/api/customer/reset', {method: 'POST'})).json();
+    stopLive();
     messages.replaceChildren();
     if (data.state) renderState(data.state);
     addMessage('bot', 'Hello! I am LineCare, Quillnet\'s support assistant. How can I help?');
@@ -657,7 +708,7 @@ function showView() {
 window.addEventListener('hashchange', showView);
 
 // --- Staff: sign-in, helpdesk chat, operator queue ---
-let staff = null, selected = null, assistTimer = null;
+let staff = null, selected = null, assistTimer = null, operatorLiveAfter = 0, operatorLiveTimer = null;
 
 async function api(url, options) {
     const response = await fetch(url, options);
@@ -811,9 +862,61 @@ function showHandover(h) {
     assist.appendChild(el('h3', '', 'Assist'));
     assist.appendChild(el('div', 'spinner', 'The helpdesk agent is preparing the assist…'));
     box.appendChild(assist);
+    box.appendChild(liveCard(h.handover_id));
     document.getElementById('operatorChat').hidden = false;
     document.getElementById('operatorLog').replaceChildren();
     pollAssist(h.handover_id);
+}
+
+// The live chat with the customer (review T18.E1): what the operator writes appears in the customer's chat.
+function liveCard(handoverId) {
+    const card = el('div', 'card');
+    card.appendChild(el('h3', '', 'Chat with the customer'));
+    const log = el('div', 'staff-log');
+    log.id = 'liveLog';
+    log.setAttribute('aria-live', 'polite');
+    const form = el('form', 'staff-form');
+    const area = el('textarea');
+    area.setAttribute('aria-label', 'Message to the customer');
+    area.placeholder = 'Write to the customer: they see it in their chat.';
+    const button = el('button', 'primary', 'Send');
+    button.type = 'submit';
+    form.append(area, button);
+    area.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); form.requestSubmit(); }
+    });
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const text = area.value.trim();
+        if (!text || button.disabled) return;
+        button.disabled = true;
+        const result = await api(`/api/operator/handovers/${encodeURIComponent(handoverId)}/messages`, {
+            method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text})});
+        button.disabled = false;
+        if (!result.ok) { staffMessage('liveLog', 'bot', result.data.message || 'Not sent.', [], true); return; }
+        area.value = '';
+        pollOperatorLive(handoverId);
+    });
+    card.append(log, form);
+    clearTimeout(operatorLiveTimer);
+    operatorLiveAfter = 0;
+    setTimeout(() => pollOperatorLive(handoverId));
+    return card;
+}
+
+async function pollOperatorLive(handoverId) {
+    clearTimeout(operatorLiveTimer);
+    const result = await api(`/api/operator/handovers/${encodeURIComponent(handoverId)}/messages?after=${operatorLiveAfter}`);
+    if (selected !== handoverId || !document.getElementById('liveLog')) return;
+    for (const m of (result.ok ? result.data.messages : [])) {
+        if (m.id <= operatorLiveAfter) continue;
+        operatorLiveAfter = m.id;
+        // The customer on the left, the operator's own messages on the right, notices in between.
+        staffMessage('liveLog', {customer: 'bot', operator: 'user', system: 'notice'}[m.sender], m.text);
+    }
+    if (!result.ok || result.data.status !== 'closed') {
+        operatorLiveTimer = setTimeout(() => pollOperatorLive(handoverId), 2000);
+    }
 }
 
 function renderAssist(data) {
@@ -869,6 +972,7 @@ document.getElementById('closeForm').addEventListener('submit', async (event) =>
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({note: note.value})});
     if (!result.ok) { alert(result.data.message || 'Could not close.'); return; }
     note.value = '';
+    clearTimeout(operatorLiveTimer);
     document.getElementById('handover').replaceChildren(el('p', 'muted', `${selected} closed; the note was added to case ${result.data.case_ref || '(none)'}.`));
     document.getElementById('operatorChat').hidden = true;
     selected = null;
@@ -1060,6 +1164,7 @@ document.getElementById('metricsFilter').addEventListener('submit', (event) => {
     addMessage('bot', 'Hello! I am LineCare, Quillnet\'s support assistant. How can I help?');
     const data = await (await fetch('/api/customer/state')).json();
     renderState(data.state);
+    startLive(data.state);
     await loadDemo();
 })();
 </script>

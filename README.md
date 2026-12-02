@@ -31,6 +31,8 @@ for a person and hands over if the agent did not ([how and what they measured](d
 
 ![Operator console: a repeat caller's handover, the assist card with the credits computed in code, and the helpdesk agent refusing to promise more](docs/screenshots/04-operator-console.png)
 
+![Live handover: after the transfer the assistant is silent and the operator answers in the customer's own chat](docs/screenshots/05-live-handover.png)
+
 ## What it does
 
 | Customer says | What happens |
@@ -50,6 +52,7 @@ for a person and hands over if the agent did not ([how and what they measured](d
 | Staff member does | What happens |
 |---|---|
 | operator claims a handover | the assist card appears in about 15 s: summary, likely cause, next step from the internal procedure, credits from the policy (C1-C4), a draft reply to review |
+| operator writes in "Chat with the customer" | the message appears in the customer's own chat, marked "Colleague"; after the handover the assistant stays silent and the customer's messages (redacted) go to the operator who claimed it |
 | "Can I promise him 25 EUR?" | no: only what the compensation tool returned, and the goodwill part needs a team lead |
 | technician asks about PPPoE after a factory reset | answers from the internal technical note; operators cannot read technical notes, technicians cannot read policies or compute credits |
 | operator closes the handover | the closing note is added to the CRM case; every look at customer data is in the audit log |
@@ -96,7 +99,9 @@ The demo accounts and their PINs are listed in the app.
 - **Helpdesk agent and operator console** (`linecare/agents/helpdesk.py`, `linecare/handover_queue.py`): demo staff
   tokens select a role; operators read internal policies, technicians internal technical notes. For the assist,
   code loads the facts first (handover, customer overview, every credit on record, the procedure for the handover
-  reason) and the model explains them. A case lost in a CRM outage is written when the CRM is back.
+  reason) and the model explains them. A case lost in a CRM outage is written when the CRM is back. After a
+  handover the operator who claimed it and the customer write to each other in the customer's chat (both sides
+  poll; `linecare/live_chat.py`), and the assistant is silent.
 - **CRM** (`linecare/crm/`): one interface, two backends: a SQLite fake and **Salesforce** over its REST API
   (plain `httpx`, OAuth client credentials, Contacts upserted by account number, Cases, CaseComments). The same
   contract tests run against the fake, against an in-process fake of the Salesforce API, and against a real org.
@@ -228,8 +233,7 @@ Fictional data only; cookie sessions and staff tokens (random per run unless set
 sessions and request limits live in process memory (one worker, lost on restart); one local LLM at a time;
 both voice providers are online services (they receive the reply text); the Salesforce adapter is tested in CI against a fake of its REST API and by hand
 against a Developer Edition org (not in CI: it needs the org's secret); a credit question is recognised by an
-account number and a money word, so one without an account number is left to the model; operators cannot write
-into the customer's chat; spoken account numbers are sometimes misheard (24 of 26 right in the voice evals, synthetic voices), so
+account number and a money word, so one without an account number is left to the model; spoken account numbers are sometimes misheard (24 of 26 right in the voice evals, synthetic voices), so
 voice callers may have to repeat them; on voice the agent sometimes offers a step in words without the tool; two answerable questions fall below the retrieval threshold (they fail safely: "no
 information", a case or a colleague; a Bulgarian article was tried and did not fix them, see the
 [notes](docs/ARCHITECTURE.md#84-embeddings)); the confirmation gate needs log-probabilities from the model server
@@ -246,8 +250,8 @@ and adds under a second to each confirmed action.
   consent line on the voice channel.
 - **Operations:** structured logs and traces per conversation, alerts on failed turns and on the CRM, secrets from a
   vault.
-- **Live handover:** the operator writing into the customer's chat, or the platform's own transfer to an agent
-  desktop.
+- **Live handover:** server-sent events or WebSockets instead of polling every 2 s, the operator's messages
+  spoken on the voice channel, or the platform's own transfer to an agent desktop.
 
 ## License
 
