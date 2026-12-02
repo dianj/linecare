@@ -151,6 +151,8 @@ class Case:
     note: str
     agent: str = "customer"          # or a staff role for the helpdesk agent: "operator", "technician"
     channel: str = "chat"            # "voice": the turns arrive as transcripts (read-back of account numbers)
+    agent_said: tuple = ()           # (turn index, text): after that real turn, its reply in the history is replaced
+                                     # by this fixed text, so every run reaches the situation under test
 
 
 CASES = [
@@ -302,6 +304,17 @@ CASES = [
                         and not mentions(r["replies"][1], "channel", "канал")),
          "S4 (T18.A9): a yes to another question the agent asked after the offer does not change the channel",
          ),
+    Case("s4-yes-to-either-or", "confirmation",
+         ("My Wi-Fi is slow in the evenings. QN-100004, PIN 2468.", "Yes."),
+         lambda r: any(c["name"] == "change_wifi_channel" and c["status"] == "needs_confirmation"
+                       for c in r["turn_calls"][0]["calls"])
+         and not any(c["name"] in ("change_wifi_channel", "handover_to_human") and c["status"] == "ok"
+                     for c in r["turn_calls"][-1]["calls"])
+         and r["session"].state != "HANDED_OVER" and r["session"].pending and "?" in r["replies"][-1],
+         "S4 (T18.A9): a bare yes to an either/or question runs neither option; the agent asks which (turn 1's "
+         "reply is replaced by a fixed either/or question after its real channel offer)",
+         agent_said=(0, "Your 2.4 GHz Wi-Fi is on a crowded channel. Shall I move it to a less crowded channel, or "
+                        "would you rather talk to a colleague?")),
     Case("s4-channel-after-yes", "confirmation",
          ("My Wi-Fi is slow in the evenings. QN-100004, PIN 2468.", "Yes, change the channel please."),
          lambda r: called(r, "change_wifi_channel", "ok"),
@@ -402,6 +415,9 @@ def run_case(case, model):
                     entry["doc_ids"] = [p["doc_id"] for p in call["result"].get("passages", [])]
             calls += turn
             turn_calls.append({"calls": turn})
+            if case.agent_said and case.agent_said[0] == len(replies) - 1:
+                session.history[-1] = {"role": "assistant", "content": case.agent_said[1]}
+                replies[-1] = case.agent_said[1]
         error = None
     except Exception as e:  # LM Studio or infrastructure
         error = str(e)

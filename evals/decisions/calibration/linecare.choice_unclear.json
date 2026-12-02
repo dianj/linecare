@@ -1,0 +1,20 @@
+{
+  "question_id": "linecare.choice_unclear",
+  "model": "gemma-4-26b-a4b-it",
+  "prompt_hash": "122d98888038",
+  "temperature": 4.1191,
+  "n_cases": 38,
+  "fitted_at": "2026-12-02T07:35:17.247741+00:00",
+  "metrics_before": {
+    "n": 38,
+    "accuracy": 0.9211,
+    "ece": 0.0779,
+    "brier": 0.1555
+  },
+  "metrics_after": {
+    "n": 38,
+    "accuracy": 0.9211,
+    "ece": 0.0244,
+    "brier": 0.1228
+  }
+}

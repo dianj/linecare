@@ -26,6 +26,11 @@ def normalise_account_no(raw) -> str | None:
     return f"QN-{text}" if re.fullmatch(r"\d{6}", text) else None
 
 
+CHOICE_UNCLEAR_MESSAGE = ("Nothing was done: your previous message offered a choice and the customer's reply does not "
+                          "say which one they mean. Tell them their answer is unclear and ask which one. The offer "
+                          "stays open.")
+
+
 def two_step(session, tool: str, arguments: dict, summary: str, confirmation_id, execute) -> dict:
     """The shared confirmation flow for side-effect tools (ARCHITECTURE.md §6.1).
 
@@ -38,6 +43,8 @@ def two_step(session, tool: str, arguments: dict, summary: str, confirmation_id,
                 "message": "Nothing has been done yet. Tell the customer what will happen and ask whether to go "
                            "ahead. Call this tool again with this confirmation_id only after the customer agrees "
                            "in their next message."}
+    if session.choice_unclear and str(confirmation_id).strip().upper() in session.pending:
+        return blocked("choice_unclear", CHOICE_UNCLEAR_MESSAGE)        # T18.A9: checked at the start of the turn
     action, reason = session.take_pending(tool, confirmation_id)
     if action is None:
         if reason == "confirm_in_next_turn":

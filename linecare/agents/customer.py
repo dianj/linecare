@@ -111,6 +111,7 @@ def run_customer_turn(session, text: str, model: str, *, channel: str = "chat", 
     session.channel = channel
     was_verified = session.verified
     wants_human = _start_wants_human_gate(session, model)
+    _check_choice(session, model)
     history = list(session.history) + [{"role": "user", "content": text}]
     calls: list = []
     tools_ms = 0
@@ -193,13 +194,29 @@ def _start_wants_human_gate(session, model: str):
                              context)
 
 
+def _check_choice(session, model: str) -> None:
+    """T18.A9: when the agent's previous message has an "or", ask whether the customer only agreed without saying
+    which option. Before the agent's call (it has to know), so only these turns wait for it."""
+    if not config.DECISION_GATE or session.state == HANDED_OVER:
+        return
+    previous = decisions.previous_agent_message(session.history)
+    if not decisions.offers_a_choice(previous):
+        return
+    decision = decisions.decider(model).ask_sync(decisions.CHOICE_UNCLEAR, session.last_user_text,
+                                                 {"previous": previous})
+    session.choice_unclear = decisions.choice_unclear(decision)
+    session.decisions.append({**decision.record.model_dump(mode="json"), "tool": None,
+                              "policy_action": "ask_which" if session.choice_unclear else "none"})
+
+
 def _finish_wants_human_gate(session, future, execute, calls) -> str | None:
     """If the customer asked for a person and the agent did not hand over, hand over in code. Returns the reply
     that replaces the agent's (the agent may have answered as if it could go on), or None."""
     if future is None:
         return None
     decision = future.result()
-    handover = decisions.wants_human(decision) and session.state != HANDED_OVER
+    # A bare "yes" to "..., or shall I connect you with a colleague?" does not ask for a person either (T18.A9).
+    handover = decisions.wants_human(decision) and session.state != HANDED_OVER and not session.choice_unclear
     session.decisions.append({**decision.record.model_dump(mode="json"), "tool": "handover_to_human",
                               "policy_action": "handover" if handover else "none"})
     if not handover:

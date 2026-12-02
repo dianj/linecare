@@ -99,7 +99,12 @@ PBKDF2-SHA256 hashes. Ten demo customers (`mocks/scenarios.py`, PINs shown in th
 The seed also holds resolved outages (one over 24 hours, one planned with 72 hours' notice, one of exactly 24 hours)
 and a missed visit, so the compensation rules have records to work on. S9's case history lives in the FakeCRM (case
 numbers below 1000; new cases start at 00001001); Salesforce has none, because `CreatedDate` cannot be set through
-its API. The clock can be frozen (`FROZEN_NOW`) so tests, evals and demos see the same "now".
+its API. The clock can be frozen (`FROZEN_NOW`) so tests, evals and demos see the same "now". "Now" is business
+time in `BUSINESS_TIMEZONE` (default Europe/Sofia), whatever the server's own zone: the Docker image runs in UTC, and
+opening hours, technician slots and "today" must not move with it. A `FROZEN_NOW` with an offset is converted to that
+zone. Stored timestamps are business local time too (naive ISO), not UTC: one zone for the whole demo, so the
+database comparisons and the metrics need no conversion. A deployment across zones would store UTC and convert at the
+edges.
 
 ## 6. Customer agent
 

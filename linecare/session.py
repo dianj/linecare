@@ -65,6 +65,7 @@ class Session:
     pending: dict = field(default_factory=dict)      # confirmation_id -> PendingAction
     secrets: set = field(default_factory=set)        # raw PINs / dates passed to verify_customer
     read_back: dict | None = None                    # voice: account number heard, waiting for "yes"
+    choice_unclear: bool = False                     # this turn: a bare yes to the agent's either/or question
     identity_phase_upto: int = 0                     # history index: user messages before it were sent unverified
     history: list = field(default_factory=list)
 
@@ -73,6 +74,7 @@ class Session:
         """Called once per user message: counts the turn, ends an expired lock, drops stale confirmations."""
         self.turn += 1
         self.last_user_text = ""
+        self.choice_unclear = False
         if self.state == LOCKED and self.locked_until and clock.now() >= self.locked_until:
             self.state, self.failed_attempts, self.locked_until = UNVERIFIED, 0, None
         self.pending = {cid: p for cid, p in self.pending.items()
@@ -172,6 +174,9 @@ class Session:
         for action in self.pending.values():
             lines.append(f"waiting for the customer's answer to: {action.summary} "
                          f"(confirmation_id {action.confirmation_id})")
+        if self.choice_unclear:
+            lines.append("the customer's latest message agrees but does not say which of the options in your previous "
+                         "message they mean: do nothing yet; tell them the answer is unclear and ask which one")
         if any(f["turn"] < self.turn for f in self.fixes) and self.outcome is None and self.state != HANDED_OVER:
             # Found by the evals: after "it works now" Gemma asked "may I record this as resolved?" instead.
             lines.append("a fix was tried: when the customer says whether it works, call record_outcome at once "

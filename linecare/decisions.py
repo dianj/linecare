@@ -21,7 +21,13 @@ The "wants a person" gate runs on every customer turn, in parallel with the agen
 handover is cheap and always allowed, so p(yes) >= 0.5 is enough. When the agent did not hand over by itself, the
 code does (`handover_to_human`, reason customer_request). It can only add a handover, never prevent one, so steering
 it ("answer Y") at most connects the customer with a colleague: no second question is needed here.
+
+A bare "yes" to an either/or question (T18.A9) is checked once at the start of the turn, only when the agent's previous
+message contains "or" / "или": p(yes) >= 0.5 -> neither the offered action nor the code's handover runs; the agent is
+told to say the answer is unclear and ask which one.
 """
+import re
+
 from linecare import config
 from linecare.decide import Action, Decider, Severity, YesNo
 from linecare.decide.core import choose_action
@@ -70,7 +76,27 @@ WANTS_HUMAN = YesNo(
 )
 HANDOVER_AT = 0.5
 
-QUESTIONS = {CONFIRM_ACTION.id: CONFIRM_ACTION, INSTRUCTION.id: INSTRUCTION, WANTS_HUMAN.id: WANTS_HUMAN}
+CHOICE_UNCLEAR = YesNo(
+    "linecare.choice_unclear",
+    "Below is a customer's latest message in a telecom support chat, after the support agent's previous message. "
+    "Does the agent's previous message offer a choice between two or more different things (A or B), and does the "
+    "customer's latest message agree without saying which one they choose?",
+    Severity.HIGH,
+    yes="Yes: the agent offered a choice and the customer only agrees, without saying which, e.g. 'yes', 'ok, do "
+        "it', 'go ahead', 'да, моля' after 'shall I change the channel, or connect you with a colleague?'. 'Do it' "
+        "and 'go ahead' do not say which.",
+    no="No: the agent's message offers no choice (one yes/no question, also '..., or not?'), or the customer names "
+       "or clearly picks one option ('change the channel', 'the first one', 'both', 'a colleague'), declines, or "
+       "asks something.",
+    context_template="The agent's previous message: {previous}",
+    thresholds={"yes": (0.5, 0.5)},
+)
+CHOICE_AT = 0.5
+_OR = re.compile(r"(?<!\w)(or|или)(?!\w)", re.IGNORECASE)
+_OR_NOT = re.compile(r"(?<!\w)(or not|или не)(?!\w)", re.IGNORECASE)     # "..., or not?" is one yes/no question
+
+QUESTIONS = {CONFIRM_ACTION.id: CONFIRM_ACTION, INSTRUCTION.id: INSTRUCTION, WANTS_HUMAN.id: WANTS_HUMAN,
+             CHOICE_UNCLEAR.id: CHOICE_UNCLEAR}
 
 
 def decider(model: str | None = None) -> Decider:
@@ -96,6 +122,17 @@ def wants_human(decision) -> bool:
     rule still applies, the gate only adds a safety net. (At 0.5, temperature scaling cannot move the decision; the
     calibration only makes the recorded probability honest.)"""
     return bool(decision.probs) and decision.probs["yes"] >= HANDOVER_AT
+
+
+def offers_a_choice(previous: str) -> bool:
+    """The cheap pre-check before CHOICE_UNCLEAR: the agent's previous message has an "or" / "или" in it. Most turns
+    have none, so they cost no extra model call; whether it is a real either/or is the model's call."""
+    return bool(_OR.search(_OR_NOT.sub("", previous)))
+
+
+def choice_unclear(decision) -> bool:
+    """p(a bare yes to an either/or question) >= 0.5. No usable answer -> False: the confirmation gate still runs."""
+    return bool(decision.probs) and decision.probs["yes"] >= CHOICE_AT
 
 
 def previous_agent_message(history: list, limit: int = 400) -> str:

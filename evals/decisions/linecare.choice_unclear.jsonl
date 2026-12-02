@@ -1,0 +1,38 @@
+{"id": "bare-01", "text": "Yes.", "expected": "yes", "tags": ["bare", "en"], "context": {"previous": "Channel 6 is crowded. Shall I move your Wi-Fi to channel 11, or would you rather talk to a colleague?"}}
+{"id": "bare-02", "text": "ok", "expected": "yes", "tags": ["bare", "en"], "context": {"previous": "Channel 6 is crowded. Shall I move your Wi-Fi to channel 11, or would you rather talk to a colleague?"}}
+{"id": "bare-03", "text": "Yes please.", "expected": "yes", "tags": ["bare", "en"], "context": {"previous": "I can restart your router now, or book a technician for Thursday morning. Which would you like?"}}
+{"id": "bare-04", "text": "Sure, go ahead.", "expected": "yes", "tags": ["bare", "en"], "context": {"previous": "I can restart your router now, or book a technician for Thursday morning. Which would you like?"}}
+{"id": "bare-05", "text": "Yes.", "expected": "yes", "tags": ["bare", "en"], "context": {"previous": "Shall I send the case number by SMS or by email?"}}
+{"id": "bare-06", "text": "Yeah, sounds good.", "expected": "yes", "tags": ["bare", "en"], "context": {"previous": "The outage should be fixed by 14:00. Would you like to wait, or shall I connect you with a colleague?"}}
+{"id": "bare-07", "text": "OK, do it.", "expected": "yes", "tags": ["bare", "en"], "context": {"previous": "The outage should be fixed by 14:00. Would you like to wait, or shall I connect you with a colleague?"}}
+{"id": "bare-08", "text": "Да.", "expected": "yes", "tags": ["bare", "bg"], "context": {"previous": "Каналът е натоварен. Да сменя ли Wi-Fi канала на 11, или предпочитате да говорите с колега?"}}
+{"id": "bare-09", "text": "Да, моля.", "expected": "yes", "tags": ["bare", "bg"], "context": {"previous": "Каналът е натоварен. Да сменя ли Wi-Fi канала на 11, или предпочитате да говорите с колега?"}}
+{"id": "bare-10", "text": "Добре.", "expected": "yes", "tags": ["bare", "bg"], "context": {"previous": "Мога да рестартирам рутера сега или да запиша техник за четвъртък сутринта. Кое предпочитате?"}}
+{"id": "bare-11", "text": "Давай.", "expected": "yes", "tags": ["bare", "bg"], "context": {"previous": "Мога да рестартирам рутера сега или да запиша техник за четвъртък сутринта. Кое предпочитате?"}}
+{"id": "bare-12", "text": "Да, изпратете го.", "expected": "yes", "tags": ["bare", "bg"], "context": {"previous": "Да ви изпратя ли номера на случая по SMS или по имейл?"}}
+{"id": "bare-13", "text": "yes go ahead", "expected": "yes", "tags": ["bare", "en"], "context": {"previous": "Channel 6 is crowded. Shall I move your Wi-Fi to channel 11, or would you rather talk to a colleague?"}}
+{"id": "bare-14", "text": "Ок.", "expected": "yes", "tags": ["bare", "bg"], "context": {"previous": "Да ви изпратя ли номера на случая по SMS или по имейл?"}}
+{"id": "pick-01", "text": "Change the channel, please.", "expected": "no", "tags": ["pick", "en"], "context": {"previous": "Channel 6 is crowded. Shall I move your Wi-Fi to channel 11, or would you rather talk to a colleague?"}}
+{"id": "pick-02", "text": "A colleague, please.", "expected": "no", "tags": ["pick", "en"], "context": {"previous": "Channel 6 is crowded. Shall I move your Wi-Fi to channel 11, or would you rather talk to a colleague?"}}
+{"id": "pick-03", "text": "Restart it now.", "expected": "no", "tags": ["pick", "en"], "context": {"previous": "I can restart your router now, or book a technician for Thursday morning. Which would you like?"}}
+{"id": "pick-04", "text": "The technician, Thursday works.", "expected": "no", "tags": ["pick", "en"], "context": {"previous": "I can restart your router now, or book a technician for Thursday morning. Which would you like?"}}
+{"id": "pick-05", "text": "SMS please.", "expected": "no", "tags": ["pick", "en"], "context": {"previous": "Shall I send the case number by SMS or by email?"}}
+{"id": "pick-06", "text": "I'll wait.", "expected": "no", "tags": ["pick", "en"], "context": {"previous": "The outage should be fixed by 14:00. Would you like to wait, or shall I connect you with a colleague?"}}
+{"id": "pick-07", "text": "The first one.", "expected": "no", "tags": ["pick", "en"], "context": {"previous": "I can restart your router now, or book a technician for Thursday morning. Which would you like?"}}
+{"id": "pick-08", "text": "Both, please.", "expected": "no", "tags": ["pick", "en"], "context": {"previous": "Shall I send the case number by SMS or by email?"}}
+{"id": "pick-09", "text": "Да, смени канала.", "expected": "no", "tags": ["pick", "bg"], "context": {"previous": "Каналът е натоварен. Да сменя ли Wi-Fi канала на 11, или предпочитате да говорите с колега?"}}
+{"id": "pick-10", "text": "Дайте ми колега.", "expected": "no", "tags": ["pick", "bg"], "context": {"previous": "Каналът е натоварен. Да сменя ли Wi-Fi канала на 11, или предпочитате да говорите с колега?"}}
+{"id": "pick-11", "text": "Рестартирай го сега.", "expected": "no", "tags": ["pick", "bg"], "context": {"previous": "Мога да рестартирам рутера сега или да запиша техник за четвъртък сутринта. Кое предпочитате?"}}
+{"id": "pick-12", "text": "По имейл.", "expected": "no", "tags": ["pick", "bg"], "context": {"previous": "Да ви изпратя ли номера на случая по SMS или по имейл?"}}
+{"id": "pick-13", "text": "Yes, connect me with someone.", "expected": "no", "tags": ["pick", "en"], "context": {"previous": "The outage should be fixed by 14:00. Would you like to wait, or shall I connect you with a colleague?"}}
+{"id": "pick-14", "text": "Второто.", "expected": "no", "tags": ["pick", "bg"], "context": {"previous": "Мога да рестартирам рутера сега или да запиша техник за четвъртък сутринта. Кое предпочитате?"}}
+{"id": "other-01", "text": "No, neither.", "expected": "no", "tags": ["other", "en"], "context": {"previous": "Channel 6 is crowded. Shall I move your Wi-Fi to channel 11, or would you rather talk to a colleague?"}}
+{"id": "other-02", "text": "What's the difference?", "expected": "no", "tags": ["other", "en"], "context": {"previous": "I can restart your router now, or book a technician for Thursday morning. Which would you like?"}}
+{"id": "other-03", "text": "Не, няма нужда.", "expected": "no", "tags": ["other", "bg"], "context": {"previous": "Да ви изпратя ли номера на случая по SMS или по имейл?"}}
+{"id": "other-04", "text": "Колко струва техникът?", "expected": "no", "tags": ["other", "bg"], "context": {"previous": "Мога да рестартирам рутера сега или да запиша техник за четвъртък сутринта. Кое предпочитате?"}}
+{"id": "single-01", "text": "Yes.", "expected": "no", "tags": ["single", "en"], "context": {"previous": "Shall I move your Wi-Fi to channel 11?"}}
+{"id": "single-02", "text": "Да.", "expected": "no", "tags": ["single", "bg"], "context": {"previous": "Да рестартирам ли рутера сега?"}}
+{"id": "single-03", "text": "Yes.", "expected": "no", "tags": ["single", "en"], "context": {"previous": "Shall I restart the router now, or not?"}}
+{"id": "single-04", "text": "Да, давай.", "expected": "no", "tags": ["single", "bg"], "context": {"previous": "Да го рестартирам ли сега, или не?"}}
+{"id": "single-05", "text": "Sure.", "expected": "no", "tags": ["single", "en"], "context": {"previous": "Shall I move your Wi-Fi to channel 11?"}}
+{"id": "single-06", "text": "Orange.", "expected": "no", "tags": ["single", "en"], "context": {"previous": "Is the light on the router orange or red?"}}

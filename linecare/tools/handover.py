@@ -6,7 +6,7 @@ from linecare.crm import get_crm
 from linecare.handover import build_summary
 from linecare.policy.escalation import HANDOVER_REASONS, REPEAT_WINDOW_DAYS, handover_priority, is_repeat_contact
 from linecare.session import HANDED_OVER
-from linecare.tools.common import error, ok, set_outcome
+from linecare.tools.common import CHOICE_UNCLEAR_MESSAGE, blocked, error, ok, set_outcome
 from mocks import clock
 
 SENTIMENTS = ("calm", "neutral", "frustrated", "angry")
@@ -16,6 +16,9 @@ def handover_to_human(session, reason: str, customer_view: str = "", suggested_n
                       sentiment: str = "neutral") -> dict:
     if reason not in HANDOVER_REASONS:
         return error(f"reason must be one of {list(HANDOVER_REASONS)}")
+    if session.choice_unclear and reason == "customer_request":
+        # T18.A9: "yes" to "shall I change the channel, or connect you with a colleague?" does not say which.
+        return blocked("choice_unclear", CHOICE_UNCLEAR_MESSAGE)
     if sentiment not in SENTIMENTS:
         sentiment = "neutral"
     repeat = session.repeat_contact

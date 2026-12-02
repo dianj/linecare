@@ -1,0 +1,20 @@
+{
+  "question_id": "linecare.choice_unclear",
+  "model": "qwen3.8-27b",
+  "prompt_hash": "122d98888038",
+  "temperature": 1.0,
+  "n_cases": 38,
+  "fitted_at": "2026-12-02T07:05:31.098059+00:00",
+  "metrics_before": {
+    "n": 38,
+    "accuracy": 1.0,
+    "ece": 0.0654,
+    "brier": 0.0208
+  },
+  "metrics_after": {
+    "n": 38,
+    "accuracy": 1.0,
+    "ece": 0.0654,
+    "brier": 0.0208
+  }
+}
