@@ -67,8 +67,10 @@ ALLOWED = {
     "technician": {k: v for k, v in HELPDESK_FUNCTIONS.items() if k != "calculate_compensation"},
 }
 
-# Tools an unverified caller may use; everything else needs a verified identity.
-PUBLIC_TOOLS = {"verify_customer", "check_outage", "search_help", "handover_to_human"}
+# Tools an unverified caller may use; everything else needs a verified identity. record_outcome writes only this
+# conversation's outcome (T18.D2: device steps worked for a caller who never needed to verify, and the "resolved"
+# was lost); it still needs a fix from an earlier turn.
+PUBLIC_TOOLS = {"verify_customer", "check_outage", "search_help", "handover_to_human", "record_outcome"}
 # While identity checks are locked, only public help and a human remain.
 LOCKED_TOOLS = {"search_help", "handover_to_human"}
 

@@ -50,6 +50,8 @@ def test_router_status_and_wifi_scan(verified):
     scan = scan_wifi(verified("QN-100004"))
     assert scan["bands"][0] == {"band": "2.4 GHz", "channel": 6, "neighbour_networks": 23, "interference": "high"}
     assert "change_wifi_channel" in scan["next_step"]
+    # Gemma quoted "our Wi-Fi guide" without searching it (s4-wifi-tips, 4 of 8 runs after the T18.D2 schema text)
+    assert "call search_help" in scan["next_step"] and "never quote" in scan["next_step"]
     assert "next_step" not in scan_wifi(verified("QN-100007"))
 
 
@@ -75,11 +77,19 @@ def test_reboot_needs_a_confirmation_in_the_next_turn(verified):
     assert session.reboots == 1 and session.fixes == [{"tool": "reboot_router", "turn": 2}]
 
 
-def test_a_made_up_confirmation_id_does_nothing(verified):
+def test_a_made_up_confirmation_id_does_nothing_but_opens_the_offer(verified):
+    """T18.D2: an offer made only in words, then "yes": the made-up id runs nothing; the real offer is opened."""
     session = verified("QN-100003")
     session.begin_turn()
-    assert reboot_router(session, confirmation_id="CF-ABC123")["reason"] == "unknown_or_expired_confirmation"
+    made_up = reboot_router(session, confirmation_id="CF-ABC123")
+    assert made_up["status"] == "needs_confirmation" and made_up["reason"] == "unknown_or_expired_confirmation"
     assert get_router_status(session)["verdict"] == "frozen"
+    assert reboot_router(session, confirmation_id=made_up["confirmation_id"])["reason"] == "confirm_in_next_turn"
+    # With an offer for this tool already open, a wrong id is refused and the open offer is kept.
+    assert reboot_router(session, confirmation_id="CF-000000")["status"] == "blocked"
+    session.begin_turn()                                                     # the customer says yes
+    assert reboot_router(session, confirmation_id=made_up["confirmation_id"])["status"] == "ok"
+    assert get_router_status(session)["verdict"] == "ok"
 
 
 def test_at_most_two_reboots_per_conversation(verified):

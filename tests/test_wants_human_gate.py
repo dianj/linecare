@@ -8,7 +8,7 @@ import httpx
 import pytest
 
 from linecare import config, db, decisions
-from linecare.agents.customer import HANDOVER_REPLY, run_customer_turn
+from linecare.agents.customer import HANDOVER_REPLY, OPEN_QUESTIONS_REPLY, run_customer_turn
 from linecare.decide import Calibration, Decider
 from linecare.session import HANDED_OVER
 
@@ -95,13 +95,16 @@ def test_no_second_handover_when_the_agent_already_handed_over(new_session, fake
     result = run_customer_turn(session, "Operator, please.", config.MODEL_NAME)
 
     assert handover_count() == before + 1
-    assert result.reply == "A colleague will take over."
+    # the agent's own text is replaced by the fixed reply after a handover the customer asked for
+    assert result.reply == HANDOVER_REPLY["en"].format(position=result.tool_calls[-1]["result"]["queue_position"])
     assert [c.get("by") for c in result.tool_calls] == [None]
     assert session.decisions[-1]["policy_action"] == "none"
 
 
-@pytest.mark.parametrize("answer, handed_over", [({"Y": 0.5, "N": 0.5}, True), ({"Y": 0.49, "N": 0.51}, False)])
-def test_the_threshold_is_one_half(new_session, fake_lm, gate, answer, handed_over):
+@pytest.mark.parametrize("answer, handed_over", [({"Y": 0.8, "N": 0.2}, True), ({"Y": 0.55, "N": 0.45}, False)])
+def test_the_threshold_is_0_8(new_session, fake_lm, gate, answer, handed_over):
+    # Qwen gave p 0.54 to "Hi, my internet stopped working yesterday." and 0.55 to "Yes, please change it." after a
+    # channel offer (simulated customers, 2026-12-03); real requests score >= 0.98 on both models.
     session = new_session()
     fake_lm.script(reply="Sure.")
     gate.answers.append(answer)
@@ -160,3 +163,33 @@ def test_previous_agent_message_is_shortened_and_skips_tool_rounds():
     text = decisions.previous_agent_message(history)
     assert len(text) == 403 and text.endswith("...")
     assert decisions.previous_agent_message([]) == "(none: this is the customer's first message)"
+
+
+def test_after_an_accepted_offer_the_agent_does_not_answer_the_extra_question(verified, fake_lm):
+    """E2E (Gemma, handover-offer-accepted-with-question): the customer said yes to the agent's offer of a
+    colleague and asked one more thing; the agent handed over but answered the question itself. A handover the
+    customer asked for (customer_request) ends with the fixed reply; the question goes to the colleague."""
+    session = verified("QN-100006")
+    fake_lm.script(("handover_to_human", {"reason": "customer_request", "customer_view": "Will pay today.",
+                                          "open_questions": "Asks whether the bill can be paid in cash."}),
+                   reply="Yes, you can pay in cash at any Quillnet shop. A colleague will take over.")
+    result = run_customer_turn(session, "Yes please, connect me. Can I pay in cash?", config.MODEL_NAME)
+    position = result.tool_calls[-1]["result"]["queue_position"]
+    assert result.reply == HANDOVER_REPLY["en"].format(position=position) + " " + OPEN_QUESTIONS_REPLY["en"]
+    assert "shop" not in result.reply and session.history[-1]["content"] == result.reply
+
+
+def test_other_handover_reasons_keep_the_agents_explanation(verified, fake_lm):
+    session = verified("QN-100005")
+    reply = "Your router needs settings only a colleague can set. I'm connecting you now; you are number 1."
+    fake_lm.script(("handover_to_human", {"reason": "config_required"}), reply=reply)
+    assert run_customer_turn(session, "I reset the router and now nothing works.", config.MODEL_NAME).reply == reply
+
+
+def test_on_voice_the_agents_answer_after_a_requested_handover_is_not_spoken(verified, fake_lm):
+    session, spoken = verified("QN-100006"), []
+    fake_lm.script(("handover_to_human", {"reason": "customer_request", "open_questions": "Pay in cash?"}),
+                   reply="Yes, you can pay in cash at any Quillnet shop. A colleague will take over.")
+    result = run_customer_turn(session, "Yes please. Can I pay in cash?", config.MODEL_NAME, channel="voice",
+                               on_sentence=spoken.append)
+    assert not any("shop" in s for s in spoken) and " ".join(spoken) == result.reply

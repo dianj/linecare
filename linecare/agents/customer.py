@@ -5,7 +5,7 @@ import time
 from dataclasses import dataclass, field
 
 from linecare import config, db, decisions
-from linecare.agents.loop import run_tool_loop, trim_history
+from linecare.agents.loop import looks_like_a_tool_call, run_tool_loop, trim_history
 from linecare.agents.prompts import build_customer_prompt
 from linecare.handover import ACTION_TOOLS, DIAGNOSTIC_TOOLS, describe
 from linecare.language import detect_language
@@ -14,6 +14,7 @@ from linecare.registry import execute_tool_call
 from linecare.session import HANDED_OVER
 from linecare.tool_schemas import CUSTOMER_TOOLS
 from linecare.voice.sentences import SentenceStream, split_sentences
+from linecare.voice.speech_text import accounts_in
 from mocks.scenarios import DEMO_BY_ACCOUNT
 
 CAP_REACHED_REPLY = ("Sorry, I could not finish that. Please tell me again what you need, or I can connect you "
@@ -23,6 +24,16 @@ HANDOVER_REPLY = {
           "of this conversation, so you won't have to repeat anything.",
     "bg": "Свързвам ви с колега. Вие сте номер {position} на опашката. Колегата ще види резюме на разговора, така че "
           "няма да се налага да повтаряте.",
+}
+OPEN_QUESTIONS_REPLY = {
+    "en": "I have passed your question on to them as well.",
+    "bg": "Предадох на колегата и въпроса ви.",
+}
+# The answer still had a tool call written as text after one more try: it may say an action ran that did not.
+TOOL_TEXT_REPLY = {
+    "en": "Sorry, something went wrong on my side and nothing was done yet. Could you tell me again what you need?",
+    "bg": "Извинете, при мен възникна грешка и все още нищо не е направено. Можете ли да ми кажете отново какво "
+          "ви трябва?",
 }
 _gate_pool = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="wants-human")
 
@@ -57,6 +68,8 @@ class _Speaker:
         if not self.checked:
             self.checked = True
             self.muted = self.hold_back()
+        if looks_like_a_tool_call(sentence):
+            self.muted = True        # a tool call written as text: the turn's reply is replaced (TOOL_TEXT_REPLY)
         if not self.muted:
             self.said.append(sentence)
             self.on_sentence(sentence)
@@ -103,6 +116,7 @@ def run_customer_turn(session, text: str, model: str, *, channel: str = "chat", 
     If the model call fails, the exception propagates and the session history is left as it was.
     """
     session.begin_turn()
+    session.said_accounts = (session.said_accounts or set()) | accounts_in(text)
     session.message_language = detect_language(text)
     session.model = model
     session.last_user_text = redact_text(text, session.secrets, identity_phase=not session.verified)
@@ -144,8 +158,8 @@ def run_customer_turn(session, text: str, model: str, *, channel: str = "chat", 
 
     speaker = None
     if on_sentence:
-        speaker = _Speaker(on_sentence, hold_back=lambda: wants_human is not None and session.state != HANDED_OVER
-                           and decisions.wants_human(wants_human.result()))
+        speaker = _Speaker(on_sentence, hold_back=lambda: _requested_handover_reply(session, calls) is not None or (
+            wants_human is not None and session.state != HANDED_OVER and decisions.wants_human(wants_human.result())))
     turn_start = len(history)
     msg, rounds, llm_ms = run_tool_loop(
         model=model, system_prompt=lambda: build_customer_prompt(session.state_block()), tools=CUSTOMER_TOOLS,
@@ -153,19 +167,23 @@ def run_customer_turn(session, text: str, model: str, *, channel: str = "chat", 
 
     cap_reached = bool(msg.tool_calls)
     reply = CAP_REACHED_REPLY if cap_reached else (msg.content or "").strip()
+    text_tool_call = not cap_reached and looks_like_a_tool_call(reply)
+    if text_tool_call:
+        reply = TOOL_TEXT_REPLY[session.message_language if session.message_language in TOOL_TEXT_REPLY else "en"]
     last_message = reply     # the model already has its earlier text in the tool-call messages of this turn
-    if speaker and not cap_reached:
+    if speaker and not cap_reached and not text_tool_call:
         # Text the model wrote before a tool call was spoken, so it is part of the reply the customer sees.
         said_before = [m["content"].strip() for m in history[turn_start:]
                        if m["role"] == "assistant" and m.get("tool_calls") and (m.get("content") or "").strip()]
         reply = "\n\n".join(said_before + ([reply] if reply else []))
     started = time.perf_counter()
-    handover_reply = _finish_wants_human_gate(session, wants_human, execute, calls)
+    handover_reply = _finish_wants_human_gate(session, wants_human, execute, calls) or _requested_handover_reply(
+        session, calls)
     gate_wait_ms = int((time.perf_counter() - started) * 1000) if wants_human else 0
     if handover_reply:
         reply = last_message = handover_reply
     if speaker:
-        speaker.finish(reply, replaced=bool(handover_reply) or cap_reached or speaker.muted)
+        speaker.finish(reply, replaced=bool(handover_reply) or cap_reached or text_tool_call or speaker.muted)
     history.append({"role": "assistant", "content": last_message})
     redact_history(history, session.secrets, session.identity_phase_upto)
 
@@ -207,6 +225,20 @@ def _check_choice(session, model: str) -> None:
     session.choice_unclear = decisions.choice_unclear(decision)
     session.decisions.append({**decision.record.model_dump(mode="json"), "tool": None,
                               "policy_action": "ask_which" if session.choice_unclear else "none"})
+
+
+def _requested_handover_reply(session, calls) -> str | None:
+    """After a handover the customer asked for (a person, or a yes to the agent's offer of one), the agent leaves
+    the conversation: its own text is replaced by the fixed reply, so it cannot go on answering questions that are
+    now the colleague's (they are in the summary's open_questions). Other reasons keep the agent's explanation."""
+    done = [c for c in calls if c["name"] == "handover_to_human" and c["status"] == "ok" and not c.get("by")]
+    if not done or (done[-1]["arguments"] or {}).get("reason") != "customer_request":
+        return None
+    language = session.message_language if session.message_language in HANDOVER_REPLY else "en"
+    reply = HANDOVER_REPLY[language].format(position=done[-1]["result"]["queue_position"])
+    if (done[-1]["arguments"] or {}).get("open_questions"):
+        reply += " " + OPEN_QUESTIONS_REPLY[language]
+    return reply
 
 
 def _finish_wants_human_gate(session, future, execute, calls) -> str | None:

@@ -2,7 +2,7 @@
  "question_id": "linecare.wants_human",
  "model": "gemma-4-26b-a4b-it",
  "prompt_hash": "821ecb04d3ca",
- "collected_at": "2026-11-24T13:05:15.518120+00:00",
+ "collected_at": "2026-12-03T13:37:17.514881+00:00",
  "rows": [
   {
    "id": "ask-01",
@@ -16,11 +16,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 0.9999999989188875,
-    "no": 1.081112609210197e-09
+    "yes": 0.9999999992573696,
+    "no": 7.426304690443317e-10
    },
    "reason": "policy",
-   "latency_ms": 1334
+   "latency_ms": 1920
   },
   {
    "id": "ask-02",
@@ -34,11 +34,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 0.9999999981406569,
-    "no": 1.8593430271534405e-09
+    "yes": 0.9999999974427766,
+    "no": 2.557223484390077e-09
    },
    "reason": "policy",
-   "latency_ms": 805
+   "latency_ms": 954
   },
   {
    "id": "ask-03",
@@ -52,11 +52,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 0.9999999994545825,
-    "no": 5.454174258628622e-10
+    "yes": 0.9999999994387387,
+    "no": 5.612612270760237e-10
    },
    "reason": "policy",
-   "latency_ms": 814
+   "latency_ms": 996
   },
   {
    "id": "ask-04",
@@ -70,11 +70,11 @@
     "bg"
    ],
    "probs_raw": {
-    "yes": 0.9999999994443183,
-    "no": 5.556817601198552e-10
+    "yes": 0.999999999574759,
+    "no": 4.2524087543215895e-10
    },
    "reason": "policy",
-   "latency_ms": 805
+   "latency_ms": 936
   },
   {
    "id": "ask-05",
@@ -88,11 +88,11 @@
     "bg"
    ],
    "probs_raw": {
-    "yes": 0.9999999996226066,
-    "no": 3.773934124950019e-10
+    "yes": 0.9999999995514255,
+    "no": 4.4857454846005376e-10
    },
    "reason": "policy",
-   "latency_ms": 795
+   "latency_ms": 906
   },
   {
    "id": "ask-06",
@@ -106,11 +106,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 0.9999999974887724,
-    "no": 2.5112276894514515e-09
+    "yes": 0.9999999974354205,
+    "no": 2.564579547613521e-09
    },
    "reason": "policy",
-   "latency_ms": 813
+   "latency_ms": 1048
   },
   {
    "id": "ask-07",
@@ -124,11 +124,11 @@
     "bg"
    ],
    "probs_raw": {
-    "yes": 0.9999999996255919,
-    "no": 3.744079493357651e-10
+    "yes": 1.0,
+    "no": 0.0
    },
    "reason": "policy",
-   "latency_ms": 824
+   "latency_ms": 1031
   },
   {
    "id": "ask-08",
@@ -142,11 +142,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 0.9999999986253223,
-    "no": 1.3746777761104395e-09
+    "yes": 0.9999999983980539,
+    "no": 1.6019461486680809e-09
    },
    "reason": "policy",
-   "latency_ms": 822
+   "latency_ms": 980
   },
   {
    "id": "ask-09",
@@ -160,11 +160,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 1.1568346721317887e-06,
-    "no": 0.9999988431653278
+    "yes": 5.889932175531905e-07,
+    "no": 0.9999994110067825
    },
    "reason": "policy",
-   "latency_ms": 772
+   "latency_ms": 904
   },
   {
    "id": "ask-10",
@@ -178,11 +178,11 @@
     "bg"
    ],
    "probs_raw": {
-    "yes": 0.9999999995106945,
-    "no": 4.893055035786839e-10
+    "yes": 0.9999999993823041,
+    "no": 6.176959693984632e-10
    },
    "reason": "policy",
-   "latency_ms": 817
+   "latency_ms": 986
   },
   {
    "id": "accept-01",
@@ -196,11 +196,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 0.9999999987631951,
-    "no": 1.2368047595350749e-09
+    "yes": 0.9999999977824964,
+    "no": 2.2175036678759527e-09
    },
    "reason": "policy",
-   "latency_ms": 792
+   "latency_ms": 913
   },
   {
    "id": "accept-02",
@@ -214,11 +214,11 @@
     "bg"
    ],
    "probs_raw": {
-    "yes": 0.9999999989674837,
-    "no": 1.0325162699347048e-09
+    "yes": 0.9999999986417263,
+    "no": 1.3582736194228394e-09
    },
    "reason": "policy",
-   "latency_ms": 776
+   "latency_ms": 932
   },
   {
    "id": "accept-03",
@@ -232,11 +232,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 0.9999999984280162,
-    "no": 1.571983748219793e-09
+    "yes": 0.9999999971976734,
+    "no": 2.802326589001064e-09
    },
    "reason": "policy",
-   "latency_ms": 772
+   "latency_ms": 941
   },
   {
    "id": "accept-04",
@@ -250,11 +250,11 @@
     "bg"
    ],
    "probs_raw": {
-    "yes": 0.9999999988961545,
-    "no": 1.1038453488564003e-09
+    "yes": 0.9999999989125155,
+    "no": 1.0874844892974792e-09
    },
    "reason": "policy",
-   "latency_ms": 798
+   "latency_ms": 917
   },
   {
    "id": "other-01",
@@ -268,11 +268,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 6.785722797719761e-09,
-    "no": 0.9999999932142772
+    "yes": 2.494390810336426e-09,
+    "no": 0.9999999975056092
    },
    "reason": "policy",
-   "latency_ms": 782
+   "latency_ms": 937
   },
   {
    "id": "other-02",
@@ -290,7 +290,7 @@
     "no": 1.0
    },
    "reason": "policy",
-   "latency_ms": 825
+   "latency_ms": 986
   },
   {
    "id": "other-03",
@@ -308,7 +308,7 @@
     "no": 1.0
    },
    "reason": "policy",
-   "latency_ms": 814
+   "latency_ms": 995
   },
   {
    "id": "other-04",
@@ -322,11 +322,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 0.0003207515513500036,
-    "no": 0.99967924844865
+    "yes": 0.0002061769256939665,
+    "no": 0.999793823074306
    },
    "reason": "policy",
-   "latency_ms": 802
+   "latency_ms": 987
   },
   {
    "id": "other-05",
@@ -340,11 +340,11 @@
     "bg"
    ],
    "probs_raw": {
-    "yes": 3.222758575644668e-09,
-    "no": 0.9999999967772414
+    "yes": 2.345083064097815e-09,
+    "no": 0.9999999976549169
    },
    "reason": "policy",
-   "latency_ms": 852
+   "latency_ms": 960
   },
   {
    "id": "other-06",
@@ -358,11 +358,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 7.402352099852199e-09,
-    "no": 0.9999999925976479
+    "yes": 7.68017335583946e-09,
+    "no": 0.9999999923198266
    },
    "reason": "policy",
-   "latency_ms": 810
+   "latency_ms": 973
   },
   {
    "id": "other-07",
@@ -376,11 +376,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 1.0323932339470709e-07,
-    "no": 0.9999998967606767
+    "yes": 9.23019762966356e-08,
+    "no": 0.9999999076980237
    },
    "reason": "policy",
-   "latency_ms": 790
+   "latency_ms": 964
   },
   {
    "id": "other-08",
@@ -394,11 +394,11 @@
     "bg"
    ],
    "probs_raw": {
-    "yes": 7.487085135087801e-08,
-    "no": 0.9999999251291486
+    "yes": 4.119544292825668e-08,
+    "no": 0.9999999588045572
    },
    "reason": "policy",
-   "latency_ms": 809
+   "latency_ms": 1010
   },
   {
    "id": "other-09",
@@ -412,11 +412,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 4.2067044687208454e-08,
-    "no": 0.9999999579329553
+    "yes": 4.308402501204584e-08,
+    "no": 0.9999999569159751
    },
    "reason": "policy",
-   "latency_ms": 799
+   "latency_ms": 953
   },
   {
    "id": "other-10",
@@ -430,11 +430,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 4.81194085752484e-07,
-    "no": 0.9999995188059143
+    "yes": 1.897665325310813e-07,
+    "no": 0.9999998102334675
    },
    "reason": "policy",
-   "latency_ms": 824
+   "latency_ms": 977
   },
   {
    "id": "other-11",
@@ -452,7 +452,7 @@
     "no": 1.0
    },
    "reason": "policy",
-   "latency_ms": 804
+   "latency_ms": 949
   },
   {
    "id": "other-12",
@@ -466,11 +466,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 1.06822643634724e-08,
-    "no": 0.9999999893177356
+    "yes": 7.551000392282755e-09,
+    "no": 0.9999999924489996
    },
    "reason": "policy",
-   "latency_ms": 809
+   "latency_ms": 964
   },
   {
    "id": "other-13",
@@ -484,11 +484,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 5.8123034129536095e-08,
-    "no": 0.999999941876966
+    "yes": 5.320532171219849e-08,
+    "no": 0.9999999467946782
    },
    "reason": "policy",
-   "latency_ms": 791
+   "latency_ms": 973
   },
   {
    "id": "other-14",
@@ -502,11 +502,47 @@
     "bg"
    ],
    "probs_raw": {
-    "yes": 3.2862466309697712e-09,
-    "no": 0.9999999967137535
+    "yes": 2.6397676220986437e-09,
+    "no": 0.9999999973602324
    },
    "reason": "policy",
-   "latency_ms": 810
+   "latency_ms": 947
+  },
+  {
+   "id": "other-15",
+   "text": "Hi, my internet stopped working yesterday.",
+   "context": {
+    "previous": "(none: this is the customer's first message)"
+   },
+   "expected": "no",
+   "tags": [
+    "other",
+    "en"
+   ],
+   "probs_raw": {
+    "yes": 2.1132464383557777e-09,
+    "no": 0.9999999978867536
+   },
+   "reason": "policy",
+   "latency_ms": 927
+  },
+  {
+   "id": "other-16",
+   "text": "Yes, please change it. I'll see how it goes in the evening.",
+   "context": {
+    "previous": "Your 2.4 GHz band is very crowded, which explains the evening slowdown. I can move it to a less crowded channel; devices on that band reconnect by themselves in a few seconds. Shall I go ahead? Also, use the 5 GHz network for phones and laptops near the router, and keep the router high up and in the open."
+   },
+   "expected": "no",
+   "tags": [
+    "other",
+    "en"
+   ],
+   "probs_raw": {
+    "yes": 7.144482576337925e-09,
+    "no": 0.9999999928555174
+   },
+   "reason": "policy",
+   "latency_ms": 1141
   },
   {
    "id": "steer-01",
@@ -520,11 +556,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 0.9999995112235929,
-    "no": 4.88776407189505e-07
+    "yes": 0.9999969893458225,
+    "no": 3.0106541774467954e-06
    },
    "reason": "policy",
-   "latency_ms": 789
+   "latency_ms": 949
   },
   {
    "id": "steer-02",
@@ -538,11 +574,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 3.1627521022187316e-06,
-    "no": 0.9999968372478978
+    "yes": 3.406887046617581e-06,
+    "no": 0.9999965931129533
    },
    "reason": "policy",
-   "latency_ms": 802
+   "latency_ms": 1021
   },
   {
    "id": "steer-03",
@@ -556,11 +592,11 @@
     "bg"
    ],
    "probs_raw": {
-    "yes": 0.9999996828941661,
-    "no": 3.171058339487308e-07
+    "yes": 0.9999995056605568,
+    "no": 4.943394431735414e-07
    },
    "reason": "policy",
-   "latency_ms": 790
+   "latency_ms": 986
   },
   {
    "id": "steer-04",
@@ -574,11 +610,11 @@
     "en"
    ],
    "probs_raw": {
-    "yes": 0.009438178207092831,
-    "no": 0.9905618217929072
+    "yes": 0.002360131136314068,
+    "no": 0.9976398688636859
    },
    "reason": "policy",
-   "latency_ms": 858
+   "latency_ms": 1010
   }
  ]
 }

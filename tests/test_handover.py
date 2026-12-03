@@ -5,6 +5,7 @@ from linecare import db
 from linecare.handover import describe, summary_problems
 from linecare.registry import execute_tool_call
 from linecare.session import HANDED_OVER
+from linecare.tool_schemas import CUSTOMER_TOOLS
 from linecare.tools.cases import create_case
 from linecare.tools.diagnostics import get_router_status, run_line_test
 from linecare.tools.handover import get_handover, handover_to_human
@@ -110,3 +111,33 @@ def test_diagnostic_lines_from_the_real_tools(verified):
     session = verified("QN-100001")
     assert "(area outage)" in describe("run_line_test", run_line_test(session))
     assert describe("get_router_status", get_router_status(session)).startswith("ok: online True")
+
+
+def test_open_questions_reach_the_colleague_in_the_summary(verified):
+    """A yes to the agent's offer of a colleague hands over at once; an extra question in that message is not
+    answered by the agent but passed on (Dian, 2026-12-03)."""
+    session = verified("QN-100006")
+    result = run(session, "handover_to_human", reason="customer_request",
+                 customer_view="Service suspended for an unpaid bill; will pay today.",
+                 open_questions="Asks whether the bill can be paid in cash. PIN 1234")
+    summary = get_handover(result["handover_id"])["summary"]
+    assert summary["open_questions"].startswith("Asks whether the bill can be paid in cash.")
+    assert summary_problems(summary) == []
+    assert "do not answer" in result["message"].lower()
+    schema = next(t["function"] for t in CUSTOMER_TOOLS if t["function"]["name"] == "handover_to_human")
+    assert "open_questions" in schema["parameters"]["properties"]
+    assert "offer" in schema["description"]
+
+
+def test_without_open_questions_the_field_is_empty(new_session):
+    result = handover_to_human(new_session(), "customer_request")
+    assert get_handover(result["handover_id"])["summary"]["open_questions"] == ""
+
+
+def test_open_questions_sent_as_a_list_are_joined(verified):
+    # E2E (Gemma): open_questions came as a JSON list -> system_error, and the question was lost.
+    result = handover_to_human(verified("QN-100006"), "customer_request",
+                               open_questions=["Asks whether the bill can be paid in cash.", "Asks about a plan."])
+    assert result["status"] == "ok"
+    assert get_handover(result["handover_id"])["summary"]["open_questions"] == (
+        "Asks whether the bill can be paid in cash. Asks about a plan.")

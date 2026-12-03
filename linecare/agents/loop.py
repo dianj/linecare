@@ -1,4 +1,5 @@
 """The shared tool-calling loop: model -> tool calls -> results -> model, until it answers or hits the cap."""
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -12,6 +13,19 @@ from linecare import config
 # minutes. The per-turn budget below caps all rounds together.
 llm_client = OpenAI(base_url=config.LLM_BASE_URL, api_key="lm-studio", timeout=config.LLM_TIMEOUT_SECONDS,
                     max_retries=1)
+
+
+# A tool call written into the answer text instead of the tool interface (seen on Gemma through LM Studio:
+# '<call>reboot_router{confirmation_id="confirm_123"}</call>' and its <|"|> string quotes). Nothing ran, and the
+# words around it say it did.
+_TEXT_TOOL_CALL = re.compile(r"</?call>|</?tool_call>|<\|\"\|>|<\|tool_call")
+TEXT_TOOL_CALL_NOTE = ("(Note from the system, not from the customer: your last answer wrote a tool call as text, so "
+                       "nothing ran. Call tools only through the tool interface, and never say an action is done "
+                       "before its tool result says so. Answer the customer's last message again.)")
+
+
+def looks_like_a_tool_call(text: str) -> bool:
+    return bool(text) and bool(_TEXT_TOOL_CALL.search(text))
 
 
 class TurnTimeout(Exception):
@@ -116,17 +130,24 @@ def run_tool_loop(*, model: str, system_prompt: Callable[[], str], tools: list, 
     extra = {"reasoning_effort": config.LLM_REASONING_EFFORT} if config.LLM_REASONING_EFFORT else {}
     msg, rounds, llm_ms = None, 0, 0
     deadline = time.monotonic() + config.TURN_BUDGET_SECONDS
+    note = []          # the one-time note after a tool call written as text; never kept in the history
     for _ in range(max_rounds + 1):
         started = time.perf_counter()
         request = dict(model=model, tools=tools, temperature=0.2, **extra,
-                       messages=[{"role": "system", "content": system_prompt()}] + history)
+                       messages=[{"role": "system", "content": system_prompt()}] + history + note)
         if on_text:
             msg = _streamed(deadline, on_text, **request)
         else:
             msg = _complete(deadline, **request).choices[0].message
         llm_ms += int((time.perf_counter() - started) * 1000)
         if not msg.tool_calls:
+            # Asked once more, without streaming only: streamed text has already gone out. The caller replaces an
+            # answer that still has the markup.
+            if not on_text and not note and looks_like_a_tool_call(msg.content):
+                note = [{"role": "user", "content": TEXT_TOOL_CALL_NOTE}]
+                continue
             break
+        note = []
         if on_text and (msg.content or "").strip():
             on_text("\n\n")      # text before a tool call ("Let me check.") is a sentence of its own
         rounds += 1

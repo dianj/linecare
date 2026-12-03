@@ -13,12 +13,14 @@ SENTIMENTS = ("calm", "neutral", "frustrated", "angry")
 
 
 def handover_to_human(session, reason: str, customer_view: str = "", suggested_next_step: str = "",
-                      sentiment: str = "neutral") -> dict:
+                      sentiment: str = "neutral", open_questions: str = "") -> dict:
     if reason not in HANDOVER_REASONS:
         return error(f"reason must be one of {list(HANDOVER_REASONS)}")
     if session.choice_unclear and reason == "customer_request":
         # T18.A9: "yes" to "shall I change the channel, or connect you with a colleague?" does not say which.
         return blocked("choice_unclear", CHOICE_UNCLEAR_MESSAGE)
+    if isinstance(open_questions, list):   # Gemma sometimes sends a list of questions
+        open_questions = " ".join(str(q).strip() for q in open_questions)
     if sentiment not in SENTIMENTS:
         sentiment = "neutral"
     repeat = session.repeat_contact
@@ -35,7 +37,7 @@ def handover_to_human(session, reason: str, customer_view: str = "", suggested_n
         handover_id = f"HO-{number:04d}"
         summary = build_summary(session, handover_id=handover_id, reason=reason, priority=priority,
                                 customer_view=customer_view, suggested_next_step=suggested_next_step,
-                                sentiment=sentiment).model_dump()
+                                sentiment=sentiment, open_questions=open_questions).model_dump()
         conn.execute("INSERT INTO handovers (handover_id, conv_id, account_no, created_at, priority, reason, "
                      "summary_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
                      (handover_id, session.conv_id, session.account_no, clock.now().isoformat(), priority, reason,
@@ -50,8 +52,9 @@ def handover_to_human(session, reason: str, customer_view: str = "", suggested_n
     set_outcome(session, "handover")
     return ok(handover_id=handover_id, queue_position=queue_position, priority=priority,
               message="A colleague will take over with a summary of this conversation, so the customer does not "
-                      "have to repeat anything. Tell them that and their place in the queue. Take no further "
-                      "actions in this conversation.")
+                      "have to repeat anything. Tell them that and their place in the queue. Do not answer their other "
+                      "questions yourself: the colleague has them in the summary. Take no further actions in this "
+                      "conversation.")
 
 
 def get_handover(handover_id: str) -> dict | None:

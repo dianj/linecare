@@ -13,6 +13,15 @@ DIGIT_WORDS = {
 PREFIX = re.compile(r"(?<![\w])(?:q[\s.\-]*n|кю[\s\-]*ен|ку[\s\-]*ен)\.?(?![^\W\d_])", re.I)  # digits may follow
 TOKEN = re.compile(r"[\s,.\-:]*(\d+|[a-zа-я]+)", re.I)
 
+# Six digits, written or spaced ("100004", "QN 1 0 0 0 0 4"), not part of a longer number. Lenient on purpose: it
+# only allows verify_customer to check a number; a PIN after a space ("QN-100003 1590") must not hide it.
+WRITTEN_ACCOUNT = re.compile(r"(?<!\d)(?:q[\s.\-]*n[\s.\-]*)?(\d(?:[\s.\-]?\d){5})(?![.\-]?\d)", re.I)
+
+
+def accounts_in(text: str) -> set[str]:
+    """The account numbers a customer's message gives, written or spoken: {"QN-100004"}."""
+    return {"QN-" + re.sub(r"\D", "", m.group(1)) for m in WRITTEN_ACCOUNT.finditer(normalise_account_numbers(text))}
+
 
 def normalise_account_numbers(text: str) -> str:
     """'Q N one zero zero zero zero three' / 'кю ен едно нула нула нула нула три' / 'QN 100 003' -> 'QN-100003'.

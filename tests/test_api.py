@@ -286,6 +286,20 @@ def test_s7_guided_steps_then_the_customer_confirms_the_fix(client, fake_lm):
     assert db.conversation_log(data["state"]["conversation"])["conversation"]["outcome"] == "resolved"
 
 
+def test_device_steps_that_worked_are_recorded_without_verification(client, fake_lm):
+    """T18.D2: a caller with one broken laptop never needs to verify; the 'resolved' must not be lost. The fix rule
+    still holds: no outcome before steps from an earlier turn."""
+    fake_lm.script_rounds([("record_outcome", {"outcome": "resolved"})], reply="Glad to hear it.")
+    assert chat(client, "Hi, it works now")["tool_calls"][0]["status"] == "blocked"
+    fake_lm.script_rounds([("search_help", {"query": "only one device no internet forget the network"})],
+                          reply="Please forget the Wi-Fi network on the laptop and join it again.")
+    chat(client, "Only my laptop has no internet, the phone is fine.")
+    fake_lm.script_rounds([("record_outcome", {"outcome": "resolved"})], reply="Great, glad it works!")
+    data = chat(client, "That worked, thanks!")
+    assert data["state"]["identity"] == "unverified" and data["state"]["outcome"] == "resolved"
+    assert db.conversation_log(data["state"]["conversation"])["conversation"]["outcome"] == "resolved"
+
+
 def test_a_human_is_reached_at_once_even_unverified(client, fake_lm):
     fake_lm.script_rounds([("handover_to_human", {"reason": "customer_request",
                                                   "customer_view": "Wants to talk to a person."})],

@@ -1,4 +1,4 @@
-"""Grade the "wants a person" gate on a collected run: would the code hand over (p(yes) >= 0.5, calibrated as the app
+"""Grade the "wants a person" gate on a collected run: would the code hand over (p(yes) >= 0.8, calibrated as the app
 does)? A missed request (expected yes, no handover) is the costly error; a needless handover costs a colleague's time.
     python evals/decisions/grade_wants_human.py [--suffix .qwen3.8-27b]
 """

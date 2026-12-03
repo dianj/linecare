@@ -72,9 +72,9 @@ WANTS_HUMAN = YesNo(
     no="No: anything else: a technician visit to the home, a question, a complaint that does not ask for a person, "
        "asking not to be transferred, or asking whether they are talking to a bot.",
     context_template="The agent's previous message: {previous}",
-    thresholds={"yes": (0.5, 0.5)},
+    thresholds={"yes": (0.8, 0.8)},
 )
-HANDOVER_AT = 0.5
+HANDOVER_AT = 0.8
 
 CHOICE_UNCLEAR = YesNo(
     "linecare.choice_unclear",
@@ -118,9 +118,10 @@ def confirmation_action(agree, instruction=None) -> Action:
 
 
 def wants_human(decision) -> bool:
-    """Hand over when p(the customer asks for a person) >= 0.5. No usable answer -> False: the agent's own handover
-    rule still applies, the gate only adds a safety net. (At 0.5, temperature scaling cannot move the decision; the
-    calibration only makes the recorded probability honest.)"""
+    """Hand over when p(the customer asks for a person) >= 0.8. No usable answer -> False: the agent's own handover
+    rule still applies, the gate only adds a safety net. Not 0.5: Qwen puts ordinary messages near one half (0.54 for
+    "my internet stopped working", 0.55 for a yes to a channel change), and real requests score >= 0.98 on both
+    models, so a needless handover is the error to avoid here."""
     return bool(decision.probs) and decision.probs["yes"] >= HANDOVER_AT
 
 

@@ -55,7 +55,8 @@ def scan_wifi(session) -> dict:
     result = systems.wifi_scan(session.account_no)
     if any(b["interference"] == "high" for b in result["bands"]):
         result["next_step"] = ("A crowded band: offer change_wifi_channel (call it now without confirmation_id to "
-                               "prepare the offer) and explain the Wi-Fi tips from search_help.")
+                               "prepare the offer), and call search_help for the Wi-Fi tips (e.g. 'slow Wi-Fi "
+                               "tips') in this turn; never quote a guide you have not searched.")
     return ok(**result)
 
 

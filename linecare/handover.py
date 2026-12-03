@@ -47,6 +47,7 @@ class HandoverSummary(BaseModel):
     kb_sources: list[str]
     sentiment: Literal["calm", "neutral", "frustrated", "angry"]
     suggested_next_step: str = Field(max_length=400)
+    open_questions: str = Field(default="", max_length=400)
     transcript_turns: int
 
 
@@ -86,7 +87,7 @@ def describe(tool: str, result: dict) -> str:
 
 
 def build_summary(session, *, handover_id: str, reason: str, priority: str, customer_view: str,
-                  suggested_next_step: str, sentiment: str) -> HandoverSummary:
+                  suggested_next_step: str, sentiment: str, open_questions: str = "") -> HandoverSummary:
     def clean(text: str) -> str:
         return redact_text((text or "").strip(), session.secrets, identity_phase=True)[:400]
 
@@ -101,7 +102,8 @@ def build_summary(session, *, handover_id: str, reason: str, priority: str, cust
         actions=[Step(tool=e["tool"], result=e["result"]) for e in log if e["tool"] in ACTION_TOOLS],
         open_case_ref=session.open_case_ref, pending_crm_sync=session.pending_crm_sync,
         kb_sources=list(dict.fromkeys(session.kb_sources)), sentiment=sentiment,
-        suggested_next_step=clean(suggested_next_step), transcript_turns=session.turn)
+        suggested_next_step=clean(suggested_next_step), open_questions=clean(open_questions),
+        transcript_turns=session.turn)
 
 
 def summary_problems(summary: dict, secrets: set = frozenset()) -> list[str]:

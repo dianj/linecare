@@ -64,6 +64,8 @@ class Session:
     repeat_categories: dict = field(default_factory=dict)  # case category -> recent cases (escalation policy)
     pending: dict = field(default_factory=dict)      # confirmation_id -> PendingAction
     secrets: set = field(default_factory=set)        # raw PINs / dates passed to verify_customer
+    said_accounts: set | None = None                 # account numbers the customer gave (None: no customer turn,
+                                                     # the tools are called by code, as in unit tests)
     read_back: dict | None = None                    # voice: account number heard, waiting for "yes"
     choice_unclear: bool = False                     # this turn: a bare yes to the agent's either/or question
     identity_phase_upto: int = 0                     # history index: user messages before it were sent unverified
@@ -171,6 +173,12 @@ class Session:
             lines.append(f"CRM history: {history} in the last {REPEAT_WINDOW_DAYS} days: the same problem again is a "
                          "repeat contact; "
                          "offer a colleague (handover_to_human, reason repeat_contact)")
+        if self.kb_sources and self.state != HANDED_OVER:
+            # Found by the simulated customers (T18.D2): a search about reactivation returned the bank-transfer
+            # section, and the next question ("can I pay in cash?") got "no information" and a colleague instead.
+            lines.append("help articles: you have only the passages your earlier searches returned; for a question "
+                         "they do not answer, call search_help with it before saying you do not have the "
+                         "information or offering a colleague")
         if self.open_case_ref:
             lines.append(f"open case: {self.open_case_ref} ({self.case_category})")
         if self.appointment:

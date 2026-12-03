@@ -52,6 +52,13 @@ def verify_customer(session, account_no: str, pin: str = None, dob: str = None) 
             return ok(verified=True, first_name=session.first_name, note="Already verified.")
         return blocked("already_verified", "This conversation is verified for another account. To help with a "
                        "different account the customer must start a new conversation.")
+    if session.said_accounts is not None and account not in session.said_accounts:
+        # Found by the simulated customers (T18.D2): asked only for a PIN, Gemma checked it against the example
+        # number of its instructions, which is another customer's account; two more misses would have locked that
+        # customer out. Nothing is checked and no attempt is counted.
+        return blocked("account_not_from_customer", "Nothing was checked: the customer has not given this account "
+                       "number in this conversation (an example number is not theirs). Ask the customer for the "
+                       "account number on their bill.")
 
     # The redaction marker is never a credential: the model copies it from its history (found by the evals).
     pin = str(pin).strip() if pin not in (None, "", REDACTED) else None

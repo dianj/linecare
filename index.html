@@ -851,6 +851,8 @@ function showHandover(h) {
                                            : 'not verified'],
         ['Reason', `${h.reason.replace(/_/g, ' ')} (${h.priority} priority)`],
         ['Customer says', s.issue.customer_view],
+        ['Open questions', s.open_questions],
+        ['Suggested next step', s.suggested_next_step],
         ['Checks', s.checks.map((c) => `${c.tool}: ${c.result}`).join('\n')],
         ['Actions', s.actions.map((c) => `${c.tool}: ${c.result}`).join('\n')],
         ['Case', s.open_case_ref],

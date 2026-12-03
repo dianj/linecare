@@ -134,6 +134,15 @@ def test_after_a_fix_the_state_block_asks_for_the_outcome(verified):
     assert "call record_outcome" not in session.state_block()
 
 
+def test_after_a_help_search_the_state_block_asks_for_a_new_search_per_question(verified):
+    # T18.D2: after a search about reactivation, Gemma answered "can I pay in cash?" with "no information".
+    from linecare.tools.kb import search_help
+    session = verified("QN-100006")
+    assert "call search_help with it" not in session.state_block()
+    search_help(session, "how to pay an overdue bill and reactivate the service")
+    assert "call search_help with it before saying you do not have the information" in session.state_block()
+
+
 def test_the_lock_follows_the_account_number_into_new_conversations(new_session, monkeypatch):
     first = new_session()
     for wrong in ("0000", "1111"):

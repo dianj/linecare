@@ -53,6 +53,17 @@ def two_step(session, tool: str, arguments: dict, summary: str, confirmation_id,
             other = session.pending[str(confirmation_id).strip().upper()].tool
             return blocked(reason, f"Nothing was done: this confirmation_id is for {other}, not {tool}. If the "
                                    f"customer agreed to that offer, call {other} with this confirmation_id.")
+        if not any(p.tool == tool for p in session.pending.values()):
+            # Found by the simulated customers (T18.D2): after offering a restart only in words and hearing "yes",
+            # Gemma passed a made-up id, was told to make a new offer, tried again, and told the customer about a
+            # "technical error". The offer is made here instead; nothing runs before the customer's next answer.
+            action = session.create_pending(tool, arguments, summary)
+            return {"status": "needs_confirmation", "reason": reason, "confirmation_id": action.confirmation_id,
+                    "summary": summary,
+                    "message": "Nothing has been done: there was no open offer with that confirmation_id (an offer "
+                               "made only in words is not one). The offer is open now: tell the customer in one "
+                               "sentence what will happen and ask whether to go ahead. Call this tool again with "
+                               "this confirmation_id only after they agree in their next message."}
         return blocked(reason, "This confirmation is unknown or has expired. Call the tool without "
                                "confirmation_id to make a new offer, and ask the customer.")
     refusal = confirmation_gate(session, action)
