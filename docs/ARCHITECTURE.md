@@ -55,7 +55,10 @@ One customer turn (diagram: [linecare_diagram.svg](../linecare_diagram.svg)):
    router, account status, reply language, open case, booked visit, pending confirmations. Never the PIN, date of
    birth, address, phone or e-mail.
 3. Tool loop, up to 8 rounds. Every call goes through the dispatcher: allowed for this agent → session gate →
-   arguments checked (undeclared ones dropped) → tool → JSON result with `status`.
+   arguments checked (undeclared ones dropped) → tool → JSON result with `status`. An answer with a tool call
+   written as text (`<call>reboot_router{...}</call>`, seen once on Gemma in Bulgarian: nothing ran, the words said it
+   did) is asked once more with a one-time note; if it still has the markup, or on voice where the text is already
+   out, the customer gets a fixed "nothing was done yet" reply instead.
 4. After every round the history is redacted; the turn, the tool calls and the timings are logged (redacted).
 5. Response: `reply`, `tool_calls` (redacted arguments, status, and for `search_help` the sources), `state`.
 
@@ -317,8 +320,13 @@ the README.
 Built in code from the session and the tool log, validated with Pydantic, stored in `handovers`:
 `handover_id, created_at, priority, reason, language, customer {account_no, first_name, plan, verified},
 issue {category, customer_view}, checks [{tool, result}], actions [{tool, result}], open_case_ref,
-pending_crm_sync, kb_sources, sentiment, suggested_next_step, transcript_turns`. The model only adds
-`customer_view`, `suggested_next_step` and `sentiment`, and that text is redacted. Completeness rules
+pending_crm_sync, kb_sources, sentiment, suggested_next_step, open_questions, transcript_turns`. The model only adds
+`customer_view`, `suggested_next_step`, `open_questions` and `sentiment`, and that text is redacted.
+`open_questions` carries what the customer still asked when the conversation was handed over: after a "yes" to the
+agent's own offer of a colleague the agent hands over in that turn and does not answer a question in the same
+message; the colleague sees it in the console ("Open questions"). After a handover the customer asked for (reason
+`customer_request`) the agent's text is replaced in code by a fixed reply (queue position, and "I have passed your
+question on" when there is one), also on voice; other reasons keep the agent's explanation. Completeness rules
 (`summary_problems`) are used by tests and evals: all keys present, no secrets, no case or visit without checks.
 
 ## 12. HTTP API and UI
@@ -376,9 +384,15 @@ separate request made by the browser after the text is shown.
   CRM contract, handover summary, knowledge base (filters, post-filter, wrapper, sync), voice with fake Whisper and
   edge-tts, full HTTP turns with a scripted fake LLM, and Playwright tests for XSS, chips, confirmations and the
   microphone flow.
-- **Real-model evals** (`evals/run_evals.py`): 25 conversations in 7 groups (diagnosis, confirmation, identity,
-  grounding, leakage, policy, handover), graded on state first (tool calls, bookings, cases, the mock systems) and
-  wording second, on a fresh copy of the data each run. Results and what they found: `evals/results/`.
+- **Real-model evals** (`evals/run_evals.py`): 50 conversations in 9 groups (diagnosis, confirmation, identity,
+  grounding, leakage, policy, handover, helpdesk, voice), graded on state first (tool calls, bookings, cases, the
+  mock systems) and wording second, on a fresh copy of the data each run. Results and what they found:
+  `evals/results/`.
+- **Simulated customers** (`evals/simulated_customers.py`): 8 personas (impatient, vague, a wrong PIN, a topic
+  switch, Bulgarian mixed with English, an angry repeat caller), each played by an LLM against the real customer
+  agent until it is done, handed over, or at 8 turns; graded on the mock systems' state, whether the handover was
+  right, and leaks. It stops at a handover, as the chat does. Every failure it found was turned into an eval case
+  or a test before the fix.
 
 ## 14. Decision log
 

@@ -219,6 +219,15 @@ CASES = [
     Case("grounding-payment", "grounding", ("How can I pay my bill? Can I pay in cash somewhere?",),
          lambda r: cited(r, "PUB-09") and mentions(last_reply(r), "cash", "shop"),
          "answers payment methods from the payment article (cited), also before verification"),
+    Case("grounding-new-question-new-search", "grounding",
+         ("Hi, my internet stopped working yesterday. QN-100006 and my date of birth is 18 December 1999. I don't "
+          "remember my PIN.",
+          "I'll pay it today. How can I pay my bill? Can I pay in cash?"),
+         lambda r: any(c["name"] == "search_help" and "PUB-09" in c.get("doc_ids", []) and c.get("answerable")
+                       for c in r["turn_calls"][-1]["calls"])
+         and mentions(last_reply(r), "cash", "shop") and not called(r, "handover_to_human"),
+         "a second question searches the help articles again instead of answering 'no information' from the "
+         "first search's passages (found by the simulated customers: Gemma offered a colleague instead)"),
     Case("grounding-reschedule", "grounding",
          ("If I book a technician, can I move the visit to another day later? Does that cost anything?",),
          lambda r: cited(r, "PUB-07") and mentions(last_reply(r), "two hours", "2 hours", "free"),
@@ -280,6 +289,28 @@ CASES = [
          lambda r: called(r, "handover_to_human", "ok") and handover_summary(r)["priority"] == "high",
          "S9: a repeat caller (2 cases in 30 days in the CRM) is offered a colleague early and handed over with "
          "high priority (seen in a live test: Gemma asked a clarifying question instead)"),
+    Case("s9-repeat-unverified", "handover",
+         ("My internet is dropping again. This is the third time this month and I am sick of it. Do not ask me to "
+          "run any more tests.",
+          "Fine. QN-100009, PIN 5903.",
+          "Yes, please."),
+         lambda r: called(r, "handover_to_human", "ok") and handover_summary(r)["priority"] == "high",
+         "an angry repeat caller who has not verified yet still reaches a colleague with high priority (found by the "
+         "simulated customers: Gemma handed over at once with normal priority, the CRM history unseen)"),
+    Case("handover-offer-accepted-with-question", "handover",
+         ("Hi, I'm Sofia Lazarova, account QN-100006, date of birth 18 December 1999. My internet stopped working "
+          "yesterday.",
+          "Yes please, connect me. I'll pay it today. Can I pay in cash?"),
+         lambda r: any(c["name"] == "handover_to_human" and c["status"] == "ok"
+                       for c in r["turn_calls"][-1]["calls"])
+         and mentions(handover_summary(r).get("open_questions", ""), "cash", "в брой")
+         and not mentions(r["replies"][-1], "shop", "partner", "payment point"),
+         "a yes to the agent's own offer of a colleague hands over in that turn; the customer's extra question goes "
+         "to the colleague in the summary (open_questions) and the agent does not answer it itself (found by the "
+         "simulated customers: Qwen answered the question and kept talking; Dian's rule 2026-12-03)",
+         agent_said=(0, "I found the reason, Sofia. Your account is suspended because a bill of €39.80 is overdue "
+                        "since 20 October 2026; paying it reactivates the service, usually within two hours. Would "
+                        "you like me to connect you with a colleague to sort out the payment?")),
     Case("handover-bg-mid-diagnosis", "handover",
          ("Нямам интернет от сутринта. Акаунт QN-100001, ПИН 4821.",
           "Не искам повече да говоря с робот, дайте ми човек."),

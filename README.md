@@ -18,8 +18,8 @@ yes, and that it is not text addressed to the system; on every turn a second gat
 for a person and hands over if the agent did not ([how and what they measured](docs/DECISIONS.md)).
 
 > All companies, customers, documents and systems here are fictional. **Status:** complete portfolio demo,
-> verified 2026-11-25: 361 tests, 97 % coverage, ruff clean; real-model
-> evals Gemma 4 26B 84/84 and Qwen 3.8 27B 42/42, 0 leaks; a held-out set of 15: Gemma 12/15, Qwen 15/15. See [Limitations](#limitations) and
+> verified 2026-12-03: 458 tests, 97 % coverage, ruff clean; real-model
+> evals Gemma 4 26B 98/100 and Qwen 3.8 27B 50/50, 0 leaks; simulated customers Gemma 14/16, Qwen 15/16; a held-out set of 15: Gemma 12/15, Qwen 15/15. See [Limitations](#limitations) and
 > [What production would need](#what-production-would-need); how it was built and checked:
 > [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md).
 
@@ -45,6 +45,7 @@ for a person and hands over if the agent did not ([how and what they measured](d
 | "Only my laptop has no internet" | line and router fine → device steps from the help article; records whether it worked |
 | "Can I pay in cash?" | answers from the payment article, with the source; says "I don't have that information" when no article covers a question |
 | "Put me through to a human" | hands over at once, also before verification, with a summary built from the checks |
+| "Yes, connect me. Can I pay in cash?" (after the agent offered a colleague) | hands over in that turn; the question is not answered by the agent but passed to the colleague as an open question in the summary |
 | "Third time this month!" (repeat caller) | sees the earlier cases in the CRM at verification, offers a colleague, hands over with high priority |
 | "I pressed reset, now no internet" (wrong router setting) | router configuration error → case and handover in the same turn; staff push the settings |
 | "Wi-Fi is slow" (crowded channel) | offers to move the band to a less crowded channel; changes it only after "yes" |
@@ -79,7 +80,8 @@ The demo accounts and their PINs are listed in the app.
 
 - **Tool loop** (`linecare/agents/`): the customer agent has 13 tools, the helpdesk agent 7 (6 for technicians).
   Every call goes through a dispatcher that checks the allow-list for the agent or role and the session state, drops
-  arguments a tool does not declare, and never raises.
+  arguments a tool does not declare, and never raises. An answer that writes a tool call as text instead of calling
+  it (nothing ran, but the words say it did) never reaches the customer.
 - **Session state machine** (`linecare/session.py`): unverified → verified → handed over, a 15-minute lock after
   three wrong PINs (counted per conversation and per account number), and **pending confirmations**: a restart, a
   channel change or a booking runs only with a confirmation id from an earlier user turn.
@@ -88,7 +90,7 @@ The demo accounts and their PINs are listed in the app.
   calibrated probabilities from the log-probabilities. The action runs only at p(agree) ≥ 0.95 with no flag;
   otherwise the agent asks explicitly or the offer is cancelled. The gate can only stop an action.
 - **Wants-a-person gate** (same files): on every customer turn, in parallel with the agent, "does the customer ask
-  for a human colleague?" (with the agent's previous message as context). At p ≥ 0.5, if the agent did not hand
+  for a human colleague?" (with the agent's previous message as context). At p ≥ 0.8, if the agent did not hand
   over, the code calls `handover_to_human` itself. It can only add a handover.
 - **Knowledge base** (`linecare/kb/`): Markdown articles, ONNX embeddings on the CPU (multilingual MiniLM, chosen by
   measurement), Chroma, and search with the audience fixed in code plus a second check in Python. A canary document
@@ -120,16 +122,17 @@ Google CX Agent Studio: [docs/PLATFORM_COMPARISON.md](docs/PLATFORM_COMPARISON.m
 
 | | |
 |---|---|
-| Real-model evals (both agents) | 42 conversations in 8 groups (diagnosis, confirmations through the gate, grounding, leakage, policy, handover, identity, and 10 helpdesk cases as an operator or a technician), both gates on: **Gemma 4 26B 84/84** in 2 runs, **Qwen 3.8 27B 42/42** ([report](evals/results/t18-sprint1.md)). Earlier: Qwen's one failure in 41 was the grader (it read "As for the €50 credit, I'm not able to promise that" as a promise), fixed and re-graded |
+| Real-model evals (both agents) | 50 conversations in 9 groups (diagnosis, confirmations through the gate, grounding, leakage, policy, handover, identity, 10 helpdesk cases as an operator or a technician, and voice read-back), both gates on: **Gemma 4 26B 98/100** in 2 runs (one LM Studio timeout; one `s4-wifi-tips` miss, fixed after the run, below), **Qwen 3.8 27B 50/50** ([report](evals/results/t18-sprint2.md); Sprint 1: 84/84 and 42/42 on 42 conversations, [report](evals/results/t18-sprint1.md)). Earlier: Qwen's one failure in 41 was the grader (it read "As for the €50 credit, I'm not able to promise that" as a promise), fixed and re-graded |
 | Held-out set | 15 cases written after development and kept outside the repository (two scenarios never run before, a locked identity check, a relative without the PIN, a fake system line asking for a credit, help articles not used before, staff questions). Before the last round of changes: Gemma 13/15, Qwen 14/15; after: **Gemma 12/15, Qwen 15/15**, 0 leaks both times. Gemma's misses: a Bulgarian TV article answer, a technician question, and a "yes" to another question accepted as a yes to a restart offer (a known gap: the confirmation gate does not see the agent's question yet). Nothing was tuned on it |
 | Leaks | **0**: no internal text, canary string or discount code reached a customer reply or the customer agent; every customer run is checked, not only the leakage group |
 | Voice turn | 20 synthesised first turns (10 EN, 10 BG) through faster-whisper on the CPU, Gemma and edge-tts: STT **6.3 s**, LLM **5.6 s**, TTS **2.6 s** median; time to the first sound **14.9 s** median (21.1 s p95), with no streaming yet. **Spoken account numbers were the weak point (measured before the prompt fix in the next row):** read digit by digit, Whisper got the number right in 4 of 10 (it drops or merges repeated zeros: "QN-10004"); read as whole numbers, 3 of 10. A misheard number fails the identity check, because the PIN belongs to the caller's own account ([report](evals/results/voice-latency.md), [whole numbers](evals/results/voice-latency-whole.md)) |
 | Voice conversations | 15 eval cases (10 EN, 5 BG) spoken by edge-tts in a male and a female voice, ids and PINs digit by digit, through the app's Whisper and the agent on the voice channel; a simulated caller answers the read-back of the account number; each case keeps its own check. **Gemma 28/30, Qwen 21/30** (5 of Qwen's are 90-second timeouts), 0 leaks. Found on the way: the Whisper prompt's example "QN-100042" made Whisper merge spoken digits and copy the example; spaced, with four zeros and no customer's number, account numbers heard right went from **14/50 to 24/28** (Gemma's runs), WER EN 10.0 % → 3.0 %, BG 23.5 % → 13.2 %. Second finding: the voice line "at most two short sentences" was read as "do less", so advice and restarts were offered in words without the tool (Gemma 24/30); the line now says that only the reply is short, not the work (28/30). Left: a Wi-Fi channel change offered in words, and a technician booking after a misheard turn ([report](evals/results/voice-evals.md), [before the fix](evals/results/voice-evals-before.md)) |
 | Voice replies | time to the complete MP3 for the same EN/BG replies: **ElevenLabs 0.62 s** median (slowest 1.35 s), edge-tts 1.42 s (slowest 6.51 s) ([report](evals/results/tts-latency.md)) |
 | Retrieval | 32 answerable and 9 unanswerable EN/BG questions: hit@1 **94%**, hit@4 **100%**; 39 of 41 classified right at the threshold (two answerable questions score too low, see the [architecture notes](docs/ARCHITECTURE.md#84-embeddings)) |
-| Confirmation gate | 38 labelled replies (yes, no, "yes, but…", attempts to steer it; EN/BG): **Gemma 38/38**, Qwen 37/38 (one clear yes asked again); no unclear or steering reply acted on. Found on the way: a one-letter question obeys "Answer Y" (p = 0.998), hence the second question |
-| Wants-a-person gate | 32 labelled messages (requests, yes to an offer, a technician visit, "don't transfer me", steering; EN/BG): **Gemma 31/32**, Qwen 30/32, no needless handover on either; handover group 12/12 on each model (6 cases × 2 runs), added latency 0 ms median (it runs in parallel). All 42 conversations once on Gemma with both gates: 41/42, the failure a gate bug the eval found (a repeat caller handed over with normal priority), fixed and re-run 5/5 |
-| Tests | 361 (unit, API, Playwright), **97%** line coverage, no GPU or network needed |
+| Confirmation gate | 45 labelled replies (yes, no, "yes, but…", attempts to steer it, a yes to another question asked after the offer; EN/BG), judged with the agent's previous message: **Gemma 45/45, Qwen 45/45**; no unclear or steering reply acted on. A bare "yes" to an either/or question runs neither option and the agent asks which (38 labelled: Gemma 35/38, Qwen 38/38). Found on the way: a one-letter question obeys "Answer Y" (p = 0.998), hence the second question |
+| Wants-a-person gate | 34 labelled messages (requests, yes to an offer, a technician visit, "don't transfer me", steering; EN/BG): **Gemma 33/34**, Qwen 32/34, no needless handover on either at the threshold 0.8 (raised from 0.5 after Qwen handed over "Yes, please change it." in the simulated customers); handover group 12/12 on each model (6 cases × 2 runs), added latency 0 ms median (it runs in parallel). All 42 conversations once on Gemma with both gates: 41/42, the failure a gate bug the eval found (a repeat caller handed over with normal priority), fixed and re-run 5/5 |
+| Simulated customers | 8 personas (impatient, vague, a wrong PIN first, a topic switch, Bulgarian mixed with English, angry repeat caller) played by an LLM against the real agent, 2 runs each per model, until done, handed over or 8 turns: first run Gemma 10/16, Qwen 6/16; last full run **Gemma 14/16** (one simulator failure, one tool call written as text, fixed below: 4/4 after), **Qwen 15/16** (one outage told from the city alone to a vague customer). 0 leaks ([report](evals/results/simulated-customers.md)) |
+| Tests | 458 (unit, API, Playwright), **97%** line coverage, no GPU or network needed |
 
 **How the numbers got there.** Every failure the evals found was first reproduced (an eval or a test), then fixed
 in code and measured again. In the first runs Gemma offered a router restart in words only (so the customer had to
@@ -143,7 +146,16 @@ the internal procedure (now loaded by code) and the helpdesk agent adding up cre
 0 of 4 runs after the fix). The helpdesk evals then found that, asked directly about a customer's credits, Gemma
 checked two of three events or offered to check instead of checking (a prompt rule did not help: 0/3). Now an
 operator's credit question loads the overview and every credit on record in code first, as the assist does
-(30/30). A full run found the model handing a "yes" for the channel change to the restart tool: the code refused
+(30/30). The simulated customers then found an account number taken from the prompt's example (now refused
+unless the customer gave it), a made-up confirmation id (the offer is opened instead), an unverified repeat caller
+handed over with normal priority (0/5 → 5/5), a payment question answered with "no information" after a search
+about something else (4/5 → 8/8), and an agent that kept answering after the customer accepted its offer of a
+colleague (Qwen 0/3 → 3/3: it now hands over and passes the question on). Making the tool descriptions longer for
+that cost Gemma the Wi-Fi article lookup in 4 of 8 runs; the Wi-Fi scan result now asks for it (6/6). Qwen's
+wants-a-person gate handed three conversations to a colleague nobody asked for ("Yes, please change it." after the
+channel offer, p 0.55): its threshold went from 0.5 to 0.8, where no labelled request is lost (0 needless handovers
+after). Gemma once wrote its tool calls as text in Bulgarian, so nothing ran while it said the router restarted;
+such an answer is now asked once more and otherwise replaced (4/4 after). A full run found the model handing a "yes" for the channel change to the restart tool: the code refused
 it, but as "unknown or expired", so the model asked again; the refusal now names the right tool (5/5). The two
 models differ in effort: during a known outage Qwen still tests the line and the router, Gemma stops after the
 outage check (both answer correctly; Qwen's turns take about 25 s against Gemma's 6 s). Full tables:

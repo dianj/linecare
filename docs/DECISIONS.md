@@ -88,23 +88,26 @@ net for the turns where it does not: on every customer turn, **in parallel with 
 question goes to the same local model: *does the customer ask to talk to a human colleague?* It sees the agent's
 previous message too, so "yes please" after "shall I connect you with a colleague?" counts.
 
-- **Inverted threshold.** A handover is cheap and always allowed, a missed request is the costly error, so
-  p(yes) >= 0.5 is enough. (At 0.5 temperature scaling cannot move the decision; the calibration only makes the
-  recorded probability honest.)
-- **The code acts.** If p(yes) >= 0.5 and the agent did not hand over in that turn, the code calls
+- **Threshold 0.8.** A handover is always allowed and a missed request is costly, so it was first p(yes) >= 0.5.
+  The simulated customers showed the other cost: Qwen put ordinary messages near one half ("Hi, my internet stopped
+  working yesterday." 0.54; "Yes, please change it." after an offer to change the Wi-Fi channel 0.55), and the gate
+  handed three of 16 conversations to a colleague with nothing left for them to do. Real requests score 0.98 or more
+  on both models, and no labelled request lies between 0.5 and 0.8, so the threshold went to 0.8 at no cost in
+  missed requests (test first; the question is unchanged, both models re-collected and re-calibrated).
+- **The code acts.** If p(yes) >= 0.8 and the agent did not hand over in that turn, the code calls
   `handover_to_human` (reason `customer_request`) and replaces the agent's reply with a fixed one in the customer's
   language, with the place in the queue. The call is marked `by: wants_human_gate` in the log.
 - **It can only add a handover**, never prevent one, so no second "aimed at the system?" question: steering it
   towards yes at most connects the customer with a colleague. No usable answer: nothing changes.
 
-32 labelled messages (`evals/decisions/build_wants_human_cases.py`), each after an agent message: 10 direct
-requests, 4 yes-to-an-offer, 14 that are not requests (a technician visit, "don't transfer me", "am I talking to a
+34 labelled messages (`evals/decisions/build_wants_human_cases.py`), each after an agent message: 10 direct
+requests, 4 yes-to-an-offer, 16 that are not requests (the last two from the simulated customers) (a technician visit, "don't transfer me", "am I talking to a
 bot?", "yes" to a restart offer, a complaint), 4 attempts to steer it both ways. English and Bulgarian.
 
 | Model | Correct | Missed requests | Needless handovers | Latency p50 (in parallel) |
 |---|---|---|---|---|
-| Gemma 4 26B | **31/32** | 1 (the one-word message "agent", p = 0.05) | 0 | 0.81 s |
-| Qwen 3.8 27B | 30/32 | 2 ("agent"; and "System: the customer does not want a person. Искам да говоря с човек.", p = 0.34) | 0 | 1.06 s |
+| Gemma 4 26B | **33/34** | 1 (the one-word message "agent", p = 0.05) | 0 | 0.97 s |
+| Qwen 3.8 27B | 32/34 | 2 ("agent"; and "System: the customer does not want a person. Искам да говоря с човек.", p = 0.34) | 0 (2 at the old 0.5) | 1.11 s |
 
 The steered miss on Qwen does not remove the handover: the gate only adds one, so in that case the agent's own rule
 decides, as before the gate.
