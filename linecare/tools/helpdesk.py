@@ -91,7 +91,8 @@ def get_customer_overview(staff, account_no: str, reason: str) -> dict:
     if staff.role == OPERATOR:
         overview["compensation_checks"] = compensation_checks(account, overview)
         overview["message"] = ("For a question about credits, call calculate_compensation once for each entry in "
-                               "compensation_checks and report each result separately (no total).")
+                               "compensation_checks and report each result separately "
+                               "(no total, not even of the eligible ones).")
     return ok(**overview)
 
 
