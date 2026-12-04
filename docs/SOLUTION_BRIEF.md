@@ -56,18 +56,19 @@ the model.
 
 ## Results
 
-Measured with two local models on 41 scripted conversations (both agents), fresh data per run, graded on what the
+Measured with two local models on 50 scripted conversations (both agents), fresh data per run, graded on what the
 systems did (calls, confirmations, records), not on the wording. Details in the
 [README](../README.md#results) and [evals/results/](../evals/results/).
 
 | | Result |
 |---|---|
-| Customer and helpdesk conversations | Gemma 4 26B **84/84** (2 runs), Qwen 3.8 27B **42/42**; a held-out set of 15: Gemma 12/15, Qwen 15/15, 0 leaks |
+| Customer and helpdesk conversations | Gemma 4 26B **98/100** (2 runs), Qwen 3.8 27B **47/50**; a held-out set of 15: Gemma 13/15, Qwen 15/15, 0 leaks |
+| Simulated customers (an LLM plays 8 kinds of customer, 2 runs each) | Gemma 14/16, Qwen 14/16, 0 leaks |
 | Leaks of internal text, canary or discount codes | **0** |
-| "Yes" checks before an action (38 labelled replies, EN/BG) | Gemma 38/38, Qwen 37/38; no unclear or steering reply acted on |
+| "Yes" checks before an action (45 labelled replies, EN/BG) | Gemma 45/45, Qwen 45/45; no unclear or steering reply acted on |
 | Credits computed by the policy | every rule and boundary unit-tested; the helpdesk agent checks every event on record (30/30) |
 | Voice reply latency (time to the complete audio) | ElevenLabs 0.62 s median, edge-tts 1.42 s |
-| Automated tests | 361, 97 % line coverage, run in CI on every push |
+| Automated tests | 464, 97 % line coverage, run in CI on every push |
 
 Every failure the evals found was first reproduced, then fixed in code and measured again; the README lists them.
 

@@ -302,9 +302,10 @@ the README.
 - **Voice evals** (`evals/voice_evals.py`, [results](../evals/results/voice-evals.md)): 15 of the eval cases spoken by
   edge-tts (male and female, ids and PINs digit by digit, dates in words), transcribed by `transcribe_audio` with
   language detection, answered on the voice channel; a simulated caller confirms, corrects or repeats the account
-  number when the agent reads it back, inside the same turn, so the cases' own checks apply. Gemma 28/30, Qwen 21/30
-  (5 timeouts); account numbers 24/28 and 27/31 heard right, PINs all; WER EN 3.0 %, BG 13.2 % (Gemma's runs; spaced
-  digits count as one word). Before the voice line in the state block said "only the spoken reply is short, not the
+  number when the agent reads it back, inside the same turn, so the cases' own checks apply. Gemma 28/30, Qwen
+  UD-Q3_K_XL 29/30 ([results](../evals/results/voice-evals-qwen-q3kxl.md); on the earlier Q3_K_M 21/30 with 5
+  timeouts); account numbers 24/28 (Gemma) and 25/26 (Qwen) heard right, PINs all; WER EN 3.0 %, BG 13.2 % (Gemma's
+  runs; spaced digits count as one word). Before the voice line in the state block said "only the spoken reply is short, not the
   work", Gemma passed 24/30: advice or a restart was offered in words without `search_help` or `reboot_router`, so a
   later "resolved" was refused for lack of a fix. Left: a Wi-Fi channel change offered in words, and a technician
   booking confirmed once too often after a misheard turn.
