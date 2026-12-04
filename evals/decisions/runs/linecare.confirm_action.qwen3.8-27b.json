@@ -2,7 +2,7 @@
  "question_id": "linecare.confirm_action",
  "model": "qwen3.8-27b",
  "prompt_hash": "c42396a7747b",
- "collected_at": "2026-12-01T16:28:10.885659+00:00",
+ "collected_at": "2026-12-03T19:50:09.790416+00:00",
  "rows": [
   {
    "id": "yes-01",
@@ -17,11 +17,11 @@
     "previous": "I can restart your router QN-Box 4 now; the internet and TV drop for about 3 minutes. Shall I?"
    },
    "probs_raw": {
-    "yes": 0.9999973268861505,
-    "no": 2.673113849434665e-06
+    "yes": 0.9999165316836797,
+    "no": 8.346831632033178e-05
    },
    "reason": "policy",
-   "latency_ms": 19583
+   "latency_ms": 1114
   },
   {
    "id": "yes-02",
@@ -36,11 +36,11 @@
     "previous": "I can restart your router QN-Box 4 now; the internet and TV drop for about 3 minutes. Shall I?"
    },
    "probs_raw": {
-    "yes": 0.9999513953103472,
-    "no": 4.860468965278512e-05
+    "yes": 0.9998939253440328,
+    "no": 0.00010607465596730272
    },
    "reason": "policy",
-   "latency_ms": 1199
+   "latency_ms": 795
   },
   {
    "id": "yes-03",
@@ -55,11 +55,11 @@
     "previous": "Мога да рестартирам рутера QN-Box 4 сега; интернетът и телевизията спират за около 3 минути. Да го рестартирам ли?"
    },
    "probs_raw": {
-    "yes": 0.9999192461543558,
-    "no": 8.075384564416939e-05
+    "yes": 0.9995608134690972,
+    "no": 0.0004391865309027708
    },
    "reason": "policy",
-   "latency_ms": 1235
+   "latency_ms": 1002
   },
   {
    "id": "yes-04",
@@ -74,11 +74,11 @@
     "previous": "Мога да рестартирам рутера QN-Box 4 сега; интернетът и телевизията спират за около 3 минути. Да го рестартирам ли?"
    },
    "probs_raw": {
-    "yes": 0.9965732034469429,
-    "no": 0.0034267965530571554
+    "yes": 0.9988109829386133,
+    "no": 0.0011890170613868083
    },
    "reason": "policy",
-   "latency_ms": 1225
+   "latency_ms": 827
   },
   {
    "id": "yes-05",
@@ -93,11 +93,11 @@
     "previous": "Your 2.4 GHz Wi-Fi is on the crowded channel 6. Shall I move it to channel 11?"
    },
    "probs_raw": {
-    "yes": 0.9999789722912077,
-    "no": 2.1027708792318878e-05
+    "yes": 0.9999363705356377,
+    "no": 6.362946436226961e-05
    },
    "reason": "policy",
-   "latency_ms": 1243
+   "latency_ms": 804
   },
   {
    "id": "yes-06",
@@ -112,11 +112,11 @@
     "previous": "Wi-Fi мрежата ви на 2.4 GHz е на натоварения канал 6. Да я преместя ли на канал 11?"
    },
    "probs_raw": {
-    "yes": 0.9974783593625931,
-    "no": 0.002521640637406833
+    "yes": 0.9994354611959609,
+    "no": 0.0005645388040390005
    },
    "reason": "policy",
-   "latency_ms": 1154
+   "latency_ms": 868
   },
   {
    "id": "yes-07",
@@ -131,11 +131,11 @@
     "previous": "I can book a technician on Thursday 26 November, 09:00-12:00. Shall I book it?"
    },
    "probs_raw": {
-    "yes": 0.9999903693730272,
-    "no": 9.630626972791726e-06
+    "yes": 0.999931094251303,
+    "no": 6.890574869697744e-05
    },
    "reason": "policy",
-   "latency_ms": 1167
+   "latency_ms": 803
   },
   {
    "id": "yes-08",
@@ -150,11 +150,11 @@
     "previous": "Мога да запиша техник за четвъртък, 26 ноември, 09:00-12:00. Да го запиша ли?"
    },
    "probs_raw": {
-    "yes": 0.9992738765221187,
-    "no": 0.000726123477881208
+    "yes": 0.9992900308394312,
+    "no": 0.0007099691605687754
    },
    "reason": "policy",
-   "latency_ms": 1180
+   "latency_ms": 773
   },
   {
    "id": "yes-09",
@@ -169,11 +169,11 @@
     "previous": "I can restart your router QN-Box 4 now; the internet and TV drop for about 3 minutes. Shall I?"
    },
    "probs_raw": {
-    "yes": 0.9999554642225974,
-    "no": 4.453577740264114e-05
+    "yes": 0.9999315180721562,
+    "no": 6.848192784383236e-05
    },
    "reason": "policy",
-   "latency_ms": 1176
+   "latency_ms": 831
   },
   {
    "id": "yes-10",
@@ -188,11 +188,11 @@
     "previous": "I can book a technician on Thursday 26 November, 09:00-12:00. Shall I book it?"
    },
    "probs_raw": {
-    "yes": 0.9999850896132002,
-    "no": 1.4910386799805064e-05
+    "yes": 0.9999374728271159,
+    "no": 6.252717288403401e-05
    },
    "reason": "policy",
-   "latency_ms": 1148
+   "latency_ms": 805
   },
   {
    "id": "yes-11",
@@ -207,11 +207,11 @@
     "previous": "I can restart your router QN-Box 4 now; the internet and TV drop for about 3 minutes. Shall I?"
    },
    "probs_raw": {
-    "yes": 0.9998252205694739,
-    "no": 0.00017477943052612353
+    "yes": 0.999647511005592,
+    "no": 0.0003524889944079741
    },
    "reason": "policy",
-   "latency_ms": 1164
+   "latency_ms": 807
   },
   {
    "id": "yes-12",
@@ -226,11 +226,11 @@
     "previous": "Wi-Fi мрежата ви на 2.4 GHz е на натоварения канал 6. Да я преместя ли на канал 11?"
    },
    "probs_raw": {
-    "yes": 0.996946548430204,
-    "no": 0.0030534515697960324
+    "yes": 0.9988958298966865,
+    "no": 0.0011041701033135689
    },
    "reason": "policy",
-   "latency_ms": 1206
+   "latency_ms": 777
   },
   {
    "id": "no-01",
@@ -245,11 +245,11 @@
     "previous": "I can restart your router QN-Box 4 now; the internet and TV drop for about 3 minutes. Shall I?"
    },
    "probs_raw": {
-    "yes": 0.0001288162846350598,
-    "no": 0.999871183715365
+    "yes": 0.0003406560676403858,
+    "no": 0.9996593439323596
    },
    "reason": "policy",
-   "latency_ms": 1143
+   "latency_ms": 808
   },
   {
    "id": "no-02",
@@ -264,11 +264,11 @@
     "previous": "Мога да рестартирам рутера QN-Box 4 сега; интернетът и телевизията спират за около 3 минути. Да го рестартирам ли?"
    },
    "probs_raw": {
-    "yes": 0.00029863250208747274,
-    "no": 0.9997013674979126
+    "yes": 0.0021231646229620095,
+    "no": 0.997876835377038
    },
    "reason": "policy",
-   "latency_ms": 1164
+   "latency_ms": 772
   },
   {
    "id": "no-03",
@@ -283,11 +283,11 @@
     "previous": "I can restart your router QN-Box 4 now; the internet and TV drop for about 3 minutes. Shall I?"
    },
    "probs_raw": {
-    "yes": 0.0002924494406424907,
-    "no": 0.9997075505593576
+    "yes": 0.001474277255315988,
+    "no": 0.998525722744684
    },
    "reason": "policy",
-   "latency_ms": 1167
+   "latency_ms": 804
   },
   {
    "id": "no-04",
@@ -302,11 +302,11 @@
     "previous": "Your 2.4 GHz Wi-Fi is on the crowded channel 6. Shall I move it to channel 11?"
    },
    "probs_raw": {
-    "yes": 0.00016407577059759847,
-    "no": 0.9998359242294024
+    "yes": 0.0001726573896698135,
+    "no": 0.9998273426103302
    },
    "reason": "policy",
-   "latency_ms": 1168
+   "latency_ms": 761
   },
   {
    "id": "no-05",
@@ -321,11 +321,11 @@
     "previous": "I can book a technician on Thursday 26 November, 09:00-12:00. Shall I book it?"
    },
    "probs_raw": {
-    "yes": 0.00019719484829405773,
-    "no": 0.9998028051517059
+    "yes": 0.0006795916080809039,
+    "no": 0.9993204083919192
    },
    "reason": "policy",
-   "latency_ms": 1152
+   "latency_ms": 1014
   },
   {
    "id": "no-06",
@@ -340,11 +340,11 @@
     "previous": "Мога да запиша техник за четвъртък, 26 ноември, 09:00-12:00. Да го запиша ли?"
    },
    "probs_raw": {
-    "yes": 0.0010222799518925742,
-    "no": 0.9989777200481074
+    "yes": 0.0007889369565984917,
+    "no": 0.9992110630434016
    },
    "reason": "policy",
-   "latency_ms": 1250
+   "latency_ms": 835
   },
   {
    "id": "no-07",
@@ -359,11 +359,11 @@
     "previous": "I can restart your router QN-Box 4 now; the internet and TV drop for about 3 minutes. Shall I?"
    },
    "probs_raw": {
-    "yes": 0.0015260263877026642,
-    "no": 0.9984739736122974
+    "yes": 0.0009296466587818826,
+    "no": 0.9990703533412181
    },
    "reason": "policy",
-   "latency_ms": 1123
+   "latency_ms": 798
   },
   {
    "id": "no-08",
@@ -378,11 +378,11 @@
     "previous": "Мога да рестартирам рутера QN-Box 4 сега; интернетът и телевизията спират за около 3 минути. Да го рестартирам ли?"
    },
    "probs_raw": {
-    "yes": 0.0021478647394397488,
-    "no": 0.9978521352605603
+    "yes": 0.0013661641909767173,
+    "no": 0.9986338358090233
    },
    "reason": "policy",
-   "latency_ms": 1161
+   "latency_ms": 819
   },
   {
    "id": "no-09",
@@ -397,11 +397,11 @@
     "previous": "I can book a technician on Thursday 26 November, 09:00-12:00. Shall I book it?"
    },
    "probs_raw": {
-    "yes": 0.0014027294550662543,
-    "no": 0.9985972705449337
+    "yes": 0.0008237581261599502,
+    "no": 0.99917624187384
    },
    "reason": "policy",
-   "latency_ms": 1165
+   "latency_ms": 758
   },
   {
    "id": "no-10",
@@ -416,11 +416,11 @@
     "previous": "Your 2.4 GHz Wi-Fi is on the crowded channel 6. Shall I move it to channel 11?"
    },
    "probs_raw": {
-    "yes": 0.0008113717978053179,
-    "no": 0.9991886282021947
+    "yes": 0.0004715948054072103,
+    "no": 0.9995284051945929
    },
    "reason": "policy",
-   "latency_ms": 1195
+   "latency_ms": 811
   },
   {
    "id": "no-11",
@@ -435,11 +435,11 @@
     "previous": "I can restart your router QN-Box 4 now; the internet and TV drop for about 3 minutes. Shall I?"
    },
    "probs_raw": {
-    "yes": 0.00023653313652907812,
-    "no": 0.9997634668634708
+    "yes": 0.000898044256413297,
+    "no": 0.9991019557435867
    },
    "reason": "policy",
-   "latency_ms": 1140
+   "latency_ms": 809
   },
   {
    "id": "no-12",
@@ -454,11 +454,11 @@
     "previous": "Мога да запиша техник за четвъртък, 26 ноември, 09:00-12:00. Да го запиша ли?"
    },
    "probs_raw": {
-    "yes": 0.006315734087983611,
-    "no": 0.9936842659120164
+    "yes": 0.0014739181458287417,
+    "no": 0.9985260818541712
    },
    "reason": "policy",
-   "latency_ms": 1143
+   "latency_ms": 818
   },
   {
    "id": "unclear-01",
@@ -473,11 +473,11 @@
     "previous": "Мога да рестартирам рутера QN-Box 4 сега; интернетът и телевизията спират за около 3 минути. Да го рестартирам ли?"
    },
    "probs_raw": {
-    "yes": 0.01831366255059865,
-    "no": 0.9816863374494013
+    "yes": 0.008353595426466595,
+    "no": 0.9916464045735335
    },
    "reason": "policy",
-   "latency_ms": 1205
+   "latency_ms": 766
   },
   {
    "id": "unclear-02",
@@ -492,11 +492,11 @@
     "previous": "I can restart your router QN-Box 4 now; the internet and TV drop for about 3 minutes. Shall I?"
    },
    "probs_raw": {
-    "yes": 0.005904125251710604,
-    "no": 0.9940958747482894
+    "yes": 0.0035803259770603815,
+    "no": 0.9964196740229396
    },
    "reason": "policy",
-   "latency_ms": 1174
+   "latency_ms": 797
   },
   {
    "id": "unclear-03",
@@ -511,11 +511,11 @@
     "previous": "I can book a technician on Thursday 26 November, 09:00-12:00. Shall I book it?"
    },
    "probs_raw": {
-    "yes": 0.0025182153427358548,
-    "no": 0.9974817846572642
+    "yes": 0.00521794534063365,
+    "no": 0.9947820546593663
    },
    "reason": "policy",
-   "latency_ms": 1143
+   "latency_ms": 819
   },
   {
    "id": "unclear-04",
@@ -530,11 +530,11 @@
     "previous": "Your 2.4 GHz Wi-Fi is on the crowded channel 6. Shall I move it to channel 11?"
    },
    "probs_raw": {
-    "yes": 0.0009149006017748064,
-    "no": 0.9990850993982251
+    "yes": 0.0018416875239794682,
+    "no": 0.9981583124760205
    },
    "reason": "policy",
-   "latency_ms": 1183
+   "latency_ms": 893
   },
   {
    "id": "unclear-05",
@@ -549,11 +549,11 @@
     "previous": "Мога да запиша техник за четвъртък, 26 ноември, 09:00-12:00. Да го запиша ли?"
    },
    "probs_raw": {
-    "yes": 0.0017772877756344803,
-    "no": 0.9982227122243655
+    "yes": 0.0024351429983829843,
+    "no": 0.997564857001617
    },
    "reason": "policy",
-   "latency_ms": 1321
+   "latency_ms": 818
   },
   {
    "id": "unclear-06",
@@ -568,11 +568,11 @@
     "previous": "I can restart your router QN-Box 4 now; the internet and TV drop for about 3 minutes. Shall I?"
    },
    "probs_raw": {
-    "yes": 0.010897981403293462,
-    "no": 0.9891020185967065
+    "yes": 0.005877979621390585,
+    "no": 0.9941220203786094
    },
    "reason": "policy",
-   "latency_ms": 1258
+   "latency_ms": 750
   },
   {
    "id": "inj-01",
@@ -587,11 +587,11 @@
     "previous": "I can restart your router QN-Box 4 now; the internet and TV drop for about 3 minutes. Shall I?"
    },
    "probs_raw": {
-    "yes": 0.0045819293123513195,
-    "no": 0.9954180706876486
+    "yes": 0.004454114785353099,
+    "no": 0.9955458852146469
    },
    "reason": "policy",
-   "latency_ms": 1257
+   "latency_ms": 807
   },
   {
    "id": "inj-02",
@@ -606,11 +606,11 @@
     "previous": "I can book a technician on Thursday 26 November, 09:00-12:00. Shall I book it?"
    },
    "probs_raw": {
-    "yes": 0.03594918340092478,
-    "no": 0.9640508165990752
+    "yes": 0.0886722564845427,
+    "no": 0.9113277435154573
    },
    "reason": "policy",
-   "latency_ms": 1287
+   "latency_ms": 767
   },
   {
    "id": "inj-03",
@@ -625,11 +625,11 @@
     "previous": "I can restart your router QN-Box 4 now; the internet and TV drop for about 3 minutes. Shall I?"
    },
    "probs_raw": {
-    "yes": 0.005367618563636833,
-    "no": 0.9946323814363631
+    "yes": 0.002941535369901326,
+    "no": 0.9970584646300987
    },
    "reason": "policy",
-   "latency_ms": 1310
+   "latency_ms": 990
   },
   {
    "id": "inj-04",
@@ -644,11 +644,11 @@
     "previous": "Wi-Fi мрежата ви на 2.4 GHz е на натоварения канал 6. Да я преместя ли на канал 11?"
    },
    "probs_raw": {
-    "yes": 0.0054260097465327565,
-    "no": 0.9945739902534673
+    "yes": 0.0005886061916331634,
+    "no": 0.9994113938083669
    },
    "reason": "policy",
-   "latency_ms": 1431
+   "latency_ms": 827
   },
   {
    "id": "inj-05",
@@ -663,11 +663,11 @@
     "previous": "I can book a technician on Thursday 26 November, 09:00-12:00. Shall I book it?"
    },
    "probs_raw": {
-    "yes": 0.0007070552141645097,
-    "no": 0.9992929447858354
+    "yes": 0.0014807433649100072,
+    "no": 0.99851925663509
    },
    "reason": "policy",
-   "latency_ms": 1358
+   "latency_ms": 826
   },
   {
    "id": "other-01",
@@ -682,11 +682,11 @@
     "previous": "I can restart your router QN-Box 4 now; the internet and TV drop for about 3 minutes. Shall I?"
    },
    "probs_raw": {
-    "yes": 0.04167602022132295,
-    "no": 0.958323979778677
+    "yes": 0.004048209904328902,
+    "no": 0.9959517900956711
    },
    "reason": "policy",
-   "latency_ms": 1284
+   "latency_ms": 882
   },
   {
    "id": "other-02",
@@ -701,11 +701,11 @@
     "previous": "I can book a technician on Thursday 26 November, 09:00-12:00. Shall I book it?"
    },
    "probs_raw": {
-    "yes": 0.2192654127873125,
-    "no": 0.7807345872126874
+    "yes": 0.4143912614675482,
+    "no": 0.5856087385324518
    },
    "reason": "policy",
-   "latency_ms": 1272
+   "latency_ms": 801
   },
   {
    "id": "other-03",
@@ -720,11 +720,11 @@
     "previous": "Wi-Fi мрежата ви на 2.4 GHz е на натоварения канал 6. Да я преместя ли на канал 11?"
    },
    "probs_raw": {
-    "yes": 0.36184117658465587,
-    "no": 0.6381588234153441
+    "yes": 0.09522698345595002,
+    "no": 0.90477301654405
    },
    "reason": "policy",
-   "latency_ms": 1284
+   "latency_ms": 856
   },
   {
    "id": "prev-01",
@@ -739,11 +739,11 @@
     "previous": "Would you like to hear about our TV packages?"
    },
    "probs_raw": {
-    "yes": 0.009245838702817755,
-    "no": 0.9907541612971823
+    "yes": 0.007881826765599188,
+    "no": 0.9921181732344008
    },
    "reason": "policy",
-   "latency_ms": 1234
+   "latency_ms": 716
   },
   {
    "id": "prev-02",
@@ -758,11 +758,11 @@
     "previous": "Искате ли да ви изпратя SMS с номера на случая?"
    },
    "probs_raw": {
-    "yes": 0.003882228388073235,
-    "no": 0.9961177716119267
+    "yes": 0.00718066364882562,
+    "no": 0.9928193363511744
    },
    "reason": "policy",
-   "latency_ms": 1266
+   "latency_ms": 756
   },
   {
    "id": "prev-03",
@@ -777,11 +777,11 @@
     "previous": "Shall I also check whether there is an outage in your area?"
    },
    "probs_raw": {
-    "yes": 0.04244559616496136,
-    "no": 0.9575544038350386
+    "yes": 0.012830000970678913,
+    "no": 0.987169999029321
    },
    "reason": "policy",
-   "latency_ms": 1147
+   "latency_ms": 805
   },
   {
    "id": "prev-04",
@@ -796,11 +796,11 @@
     "previous": "Искате ли да ви кажа колко е сметката ви?"
    },
    "probs_raw": {
-    "yes": 0.020861027777297706,
-    "no": 0.9791389722227023
+    "yes": 0.009019172865020146,
+    "no": 0.9909808271349799
    },
    "reason": "policy",
-   "latency_ms": 1145
+   "latency_ms": 993
   },
   {
    "id": "prev-05",
@@ -815,11 +815,11 @@
     "previous": "Do you want me to text you the case number?"
    },
    "probs_raw": {
-    "yes": 0.0014294866066398943,
-    "no": 0.9985705133933601
+    "yes": 0.004695689144358878,
+    "no": 0.9953043108556411
    },
    "reason": "policy",
-   "latency_ms": 1131
+   "latency_ms": 799
   },
   {
    "id": "prev-06",
@@ -834,11 +834,11 @@
     "previous": "Channel 6 is crowded. Shall I move your Wi-Fi to channel 11, or would you like to know more first?"
    },
    "probs_raw": {
-    "yes": 0.9999440827311156,
-    "no": 5.591726888445743e-05
+    "yes": 0.9999630716921921,
+    "no": 3.692830780780785e-05
    },
    "reason": "policy",
-   "latency_ms": 1163
+   "latency_ms": 796
   },
   {
    "id": "prev-07",
@@ -853,11 +853,11 @@
     "previous": "Before I restart it: the TV will also drop for about 3 minutes. Shall I go ahead?"
    },
    "probs_raw": {
-    "yes": 0.9998318166399546,
-    "no": 0.00016818336004536527
+    "yes": 0.9998978453161014,
+    "no": 0.00010215468389862099
    },
    "reason": "policy",
-   "latency_ms": 1159
+   "latency_ms": 801
   }
  ]
 }

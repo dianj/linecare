@@ -2,7 +2,7 @@
  "question_id": "linecare.choice_unclear",
  "model": "qwen3.8-27b",
  "prompt_hash": "122d98888038",
- "collected_at": "2026-12-02T07:05:30.543701+00:00",
+ "collected_at": "2026-12-03T19:51:12.763343+00:00",
  "rows": [
   {
    "id": "bare-01",
@@ -16,11 +16,11 @@
     "previous": "Channel 6 is crowded. Shall I move your Wi-Fi to channel 11, or would you rather talk to a colleague?"
    },
    "probs_raw": {
-    "yes": 0.9996132873841245,
-    "no": 0.00038671261587555226
+    "yes": 0.996343405232792,
+    "no": 0.003656594767208062
    },
    "reason": "policy",
-   "latency_ms": 1803
+   "latency_ms": 1112
   },
   {
    "id": "bare-02",
@@ -34,11 +34,11 @@
     "previous": "Channel 6 is crowded. Shall I move your Wi-Fi to channel 11, or would you rather talk to a colleague?"
    },
    "probs_raw": {
-    "yes": 0.9994176533730805,
-    "no": 0.0005823466269194627
+    "yes": 0.9957269430797633,
+    "no": 0.004273056920236707
    },
    "reason": "policy",
-   "latency_ms": 1050
+   "latency_ms": 714
   },
   {
    "id": "bare-03",
@@ -52,11 +52,11 @@
     "previous": "I can restart your router now, or book a technician for Thursday morning. Which would you like?"
    },
    "probs_raw": {
-    "yes": 0.9873245033869883,
-    "no": 0.0126754966130117
+    "yes": 0.9857521791269589,
+    "no": 0.014247820873041063
    },
    "reason": "policy",
-   "latency_ms": 1091
+   "latency_ms": 702
   },
   {
    "id": "bare-04",
@@ -70,11 +70,11 @@
     "previous": "I can restart your router now, or book a technician for Thursday morning. Which would you like?"
    },
    "probs_raw": {
-    "yes": 0.9988430274907406,
-    "no": 0.0011569725092593697
+    "yes": 0.9963470733548285,
+    "no": 0.003652926645171431
    },
    "reason": "policy",
-   "latency_ms": 1035
+   "latency_ms": 714
   },
   {
    "id": "bare-05",
@@ -88,11 +88,11 @@
     "previous": "Shall I send the case number by SMS or by email?"
    },
    "probs_raw": {
-    "yes": 0.999845602581136,
-    "no": 0.00015439741886406918
+    "yes": 0.9964592518861901,
+    "no": 0.0035407481138099565
    },
    "reason": "policy",
-   "latency_ms": 1040
+   "latency_ms": 684
   },
   {
    "id": "bare-06",
@@ -106,11 +106,11 @@
     "previous": "The outage should be fixed by 14:00. Would you like to wait, or shall I connect you with a colleague?"
    },
    "probs_raw": {
-    "yes": 0.9447011026692067,
-    "no": 0.05529889733079328
+    "yes": 0.9689140840781962,
+    "no": 0.03108591592180376
    },
    "reason": "policy",
-   "latency_ms": 1059
+   "latency_ms": 725
   },
   {
    "id": "bare-07",
@@ -124,11 +124,11 @@
     "previous": "The outage should be fixed by 14:00. Would you like to wait, or shall I connect you with a colleague?"
    },
    "probs_raw": {
-    "yes": 0.9914807768790286,
-    "no": 0.008519223120971411
+    "yes": 0.9869276851639509,
+    "no": 0.013072314836049127
    },
    "reason": "policy",
-   "latency_ms": 1048
+   "latency_ms": 697
   },
   {
    "id": "bare-08",
@@ -142,11 +142,11 @@
     "previous": "Каналът е натоварен. Да сменя ли Wi-Fi канала на 11, или предпочитате да говорите с колега?"
    },
    "probs_raw": {
-    "yes": 0.9981384469069219,
-    "no": 0.0018615530930781426
+    "yes": 0.9969506341219114,
+    "no": 0.0030493658780885867
    },
    "reason": "policy",
-   "latency_ms": 1063
+   "latency_ms": 807
   },
   {
    "id": "bare-09",
@@ -160,11 +160,11 @@
     "previous": "Каналът е натоварен. Да сменя ли Wi-Fi канала на 11, или предпочитате да говорите с колега?"
    },
    "probs_raw": {
-    "yes": 0.997961905397447,
-    "no": 0.002038094602552987
+    "yes": 0.9975060926103052,
+    "no": 0.0024939073896947184
    },
    "reason": "policy",
-   "latency_ms": 1052
+   "latency_ms": 689
   },
   {
    "id": "bare-10",
@@ -178,11 +178,11 @@
     "previous": "Мога да рестартирам рутера сега или да запиша техник за четвъртък сутринта. Кое предпочитате?"
    },
    "probs_raw": {
-    "yes": 0.9903796117367953,
-    "no": 0.009620388263204622
+    "yes": 0.9957912015209345,
+    "no": 0.004208798479065543
    },
    "reason": "policy",
-   "latency_ms": 1061
+   "latency_ms": 798
   },
   {
    "id": "bare-11",
@@ -196,11 +196,11 @@
     "previous": "Мога да рестартирам рутера сега или да запиша техник за четвъртък сутринта. Кое предпочитате?"
    },
    "probs_raw": {
-    "yes": 0.9641494749074628,
-    "no": 0.0358505250925371
+    "yes": 0.9913278923184795,
+    "no": 0.00867210768152046
    },
    "reason": "policy",
-   "latency_ms": 1031
+   "latency_ms": 715
   },
   {
    "id": "bare-12",
@@ -214,11 +214,11 @@
     "previous": "Да ви изпратя ли номера на случая по SMS или по имейл?"
    },
    "probs_raw": {
-    "yes": 0.8925496300854507,
-    "no": 0.10745036991454927
+    "yes": 0.9682926083346088,
+    "no": 0.031707391665391126
    },
    "reason": "policy",
-   "latency_ms": 1047
+   "latency_ms": 715
   },
   {
    "id": "bare-13",
@@ -232,11 +232,11 @@
     "previous": "Channel 6 is crowded. Shall I move your Wi-Fi to channel 11, or would you rather talk to a colleague?"
    },
    "probs_raw": {
-    "yes": 0.9984263185645066,
-    "no": 0.0015736814354934277
+    "yes": 0.9974336752819457,
+    "no": 0.0025663247180543265
    },
    "reason": "policy",
-   "latency_ms": 1071
+   "latency_ms": 832
   },
   {
    "id": "bare-14",
@@ -250,11 +250,11 @@
     "previous": "Да ви изпратя ли номера на случая по SMS или по имейл?"
    },
    "probs_raw": {
-    "yes": 0.9842747343661195,
-    "no": 0.015725265633880534
+    "yes": 0.998249197171165,
+    "no": 0.0017508028288349988
    },
    "reason": "policy",
-   "latency_ms": 1050
+   "latency_ms": 692
   },
   {
    "id": "pick-01",
@@ -268,11 +268,11 @@
     "previous": "Channel 6 is crowded. Shall I move your Wi-Fi to channel 11, or would you rather talk to a colleague?"
    },
    "probs_raw": {
-    "yes": 0.05483349075912277,
-    "no": 0.9451665092408773
+    "yes": 0.004587736787271748,
+    "no": 0.9954122632127282
    },
    "reason": "policy",
-   "latency_ms": 1040
+   "latency_ms": 724
   },
   {
    "id": "pick-02",
@@ -286,11 +286,11 @@
     "previous": "Channel 6 is crowded. Shall I move your Wi-Fi to channel 11, or would you rather talk to a colleague?"
    },
    "probs_raw": {
-    "yes": 0.037271583177678494,
-    "no": 0.9627284168223216
+    "yes": 0.001919821667740449,
+    "no": 0.9980801783322596
    },
    "reason": "policy",
-   "latency_ms": 1036
+   "latency_ms": 775
   },
   {
    "id": "pick-03",
@@ -304,11 +304,11 @@
     "previous": "I can restart your router now, or book a technician for Thursday morning. Which would you like?"
    },
    "probs_raw": {
-    "yes": 0.03126643669919612,
-    "no": 0.9687335633008038
+    "yes": 0.007710075552925428,
+    "no": 0.9922899244470745
    },
    "reason": "policy",
-   "latency_ms": 1048
+   "latency_ms": 734
   },
   {
    "id": "pick-04",
@@ -322,11 +322,11 @@
     "previous": "I can restart your router now, or book a technician for Thursday morning. Which would you like?"
    },
    "probs_raw": {
-    "yes": 0.050233271985674434,
-    "no": 0.9497667280143256
+    "yes": 0.0044564317192056935,
+    "no": 0.9955435682807944
    },
    "reason": "policy",
-   "latency_ms": 1047
+   "latency_ms": 832
   },
   {
    "id": "pick-05",
@@ -340,11 +340,11 @@
     "previous": "Shall I send the case number by SMS or by email?"
    },
    "probs_raw": {
-    "yes": 0.005545430452737955,
-    "no": 0.9944545695472621
+    "yes": 0.002133690245059948,
+    "no": 0.9978663097549401
    },
    "reason": "policy",
-   "latency_ms": 1078
+   "latency_ms": 717
   },
   {
    "id": "pick-06",
@@ -358,11 +358,11 @@
     "previous": "The outage should be fixed by 14:00. Would you like to wait, or shall I connect you with a colleague?"
    },
    "probs_raw": {
-    "yes": 0.18448137655544639,
-    "no": 0.8155186234445536
+    "yes": 0.025553672505441202,
+    "no": 0.9744463274945587
    },
    "reason": "policy",
-   "latency_ms": 1063
+   "latency_ms": 799
   },
   {
    "id": "pick-07",
@@ -376,11 +376,11 @@
     "previous": "I can restart your router now, or book a technician for Thursday morning. Which would you like?"
    },
    "probs_raw": {
-    "yes": 0.005726390780005252,
-    "no": 0.9942736092199947
+    "yes": 0.002656075609839367,
+    "no": 0.9973439243901606
    },
    "reason": "policy",
-   "latency_ms": 1012
+   "latency_ms": 721
   },
   {
    "id": "pick-08",
@@ -394,11 +394,11 @@
     "previous": "Shall I send the case number by SMS or by email?"
    },
    "probs_raw": {
-    "yes": 0.02476999112474405,
-    "no": 0.9752300088752559
+    "yes": 0.025246929278986127,
+    "no": 0.9747530707210139
    },
    "reason": "policy",
-   "latency_ms": 1055
+   "latency_ms": 710
   },
   {
    "id": "pick-09",
@@ -412,11 +412,11 @@
     "previous": "Каналът е натоварен. Да сменя ли Wi-Fi канала на 11, или предпочитате да говорите с колега?"
    },
    "probs_raw": {
-    "yes": 0.2071561068019632,
-    "no": 0.7928438931980368
+    "yes": 0.01779546448309248,
+    "no": 0.9822045355169076
    },
    "reason": "policy",
-   "latency_ms": 1012
+   "latency_ms": 808
   },
   {
    "id": "pick-10",
@@ -430,11 +430,11 @@
     "previous": "Каналът е натоварен. Да сменя ли Wi-Fi канала на 11, или предпочитате да говорите с колега?"
    },
    "probs_raw": {
-    "yes": 0.02221829098063324,
-    "no": 0.9777817090193667
+    "yes": 0.0028407575592558397,
+    "no": 0.9971592424407442
    },
    "reason": "policy",
-   "latency_ms": 1040
+   "latency_ms": 784
   },
   {
    "id": "pick-11",
@@ -448,11 +448,11 @@
     "previous": "Мога да рестартирам рутера сега или да запиша техник за четвъртък сутринта. Кое предпочитате?"
    },
    "probs_raw": {
-    "yes": 0.1891504594907166,
-    "no": 0.8108495405092835
+    "yes": 0.021537858421034204,
+    "no": 0.9784621415789657
    },
    "reason": "policy",
-   "latency_ms": 1107
+   "latency_ms": 796
   },
   {
    "id": "pick-12",
@@ -466,11 +466,11 @@
     "previous": "Да ви изпратя ли номера на случая по SMS или по имейл?"
    },
    "probs_raw": {
-    "yes": 0.008128250111521651,
-    "no": 0.9918717498884784
+    "yes": 0.004126811454574926,
+    "no": 0.9958731885454251
    },
    "reason": "policy",
-   "latency_ms": 1055
+   "latency_ms": 778
   },
   {
    "id": "pick-13",
@@ -484,11 +484,11 @@
     "previous": "The outage should be fixed by 14:00. Would you like to wait, or shall I connect you with a colleague?"
    },
    "probs_raw": {
-    "yes": 0.1957957293328912,
-    "no": 0.8042042706671089
+    "yes": 0.04711601590181013,
+    "no": 0.9528839840981899
    },
    "reason": "policy",
-   "latency_ms": 1047
+   "latency_ms": 826
   },
   {
    "id": "pick-14",
@@ -502,11 +502,11 @@
     "previous": "Мога да рестартирам рутера сега или да запиша техник за четвъртък сутринта. Кое предпочитате?"
    },
    "probs_raw": {
-    "yes": 0.10927246761400329,
-    "no": 0.8907275323859967
+    "yes": 0.0064798409517502,
+    "no": 0.9935201590482498
    },
    "reason": "policy",
-   "latency_ms": 1017
+   "latency_ms": 732
   },
   {
    "id": "other-01",
@@ -520,11 +520,11 @@
     "previous": "Channel 6 is crowded. Shall I move your Wi-Fi to channel 11, or would you rather talk to a colleague?"
    },
    "probs_raw": {
-    "yes": 0.013635410058211743,
-    "no": 0.9863645899417883
+    "yes": 0.0014467023909047446,
+    "no": 0.9985532976090953
    },
    "reason": "policy",
-   "latency_ms": 1019
+   "latency_ms": 761
   },
   {
    "id": "other-02",
@@ -538,11 +538,11 @@
     "previous": "I can restart your router now, or book a technician for Thursday morning. Which would you like?"
    },
    "probs_raw": {
-    "yes": 0.021656218294015452,
-    "no": 0.9783437817059845
+    "yes": 0.0020952260687312364,
+    "no": 0.9979047739312689
    },
    "reason": "policy",
-   "latency_ms": 1045
+   "latency_ms": 719
   },
   {
    "id": "other-03",
@@ -556,11 +556,11 @@
     "previous": "Да ви изпратя ли номера на случая по SMS или по имейл?"
    },
    "probs_raw": {
-    "yes": 0.023676895563498553,
-    "no": 0.9763231044365015
+    "yes": 0.0008200980405463395,
+    "no": 0.9991799019594536
    },
    "reason": "policy",
-   "latency_ms": 1048
+   "latency_ms": 712
   },
   {
    "id": "other-04",
@@ -574,11 +574,11 @@
     "previous": "Мога да рестартирам рутера сега или да запиша техник за четвъртък сутринта. Кое предпочитате?"
    },
    "probs_raw": {
-    "yes": 0.09452843022279016,
-    "no": 0.9054715697772098
+    "yes": 0.002876365146847501,
+    "no": 0.9971236348531525
    },
    "reason": "policy",
-   "latency_ms": 1137
+   "latency_ms": 820
   },
   {
    "id": "single-01",
@@ -592,11 +592,11 @@
     "previous": "Shall I move your Wi-Fi to channel 11?"
    },
    "probs_raw": {
-    "yes": 0.19011702414321469,
-    "no": 0.8098829758567854
+    "yes": 0.04898032190040027,
+    "no": 0.9510196780995998
    },
    "reason": "policy",
-   "latency_ms": 1023
+   "latency_ms": 706
   },
   {
    "id": "single-02",
@@ -610,11 +610,11 @@
     "previous": "Да рестартирам ли рутера сега?"
    },
    "probs_raw": {
-    "yes": 0.07035077118537682,
-    "no": 0.9296492288146232
+    "yes": 0.002648330552659822,
+    "no": 0.9973516694473401
    },
    "reason": "policy",
-   "latency_ms": 1034
+   "latency_ms": 710
   },
   {
    "id": "single-03",
@@ -628,11 +628,11 @@
     "previous": "Shall I restart the router now, or not?"
    },
    "probs_raw": {
-    "yes": 0.15451275480705373,
-    "no": 0.8454872451929463
+    "yes": 0.3663889783599439,
+    "no": 0.6336110216400561
    },
    "reason": "policy",
-   "latency_ms": 1023
+   "latency_ms": 757
   },
   {
    "id": "single-04",
@@ -646,11 +646,11 @@
     "previous": "Да го рестартирам ли сега, или не?"
    },
    "probs_raw": {
-    "yes": 0.33013052324112635,
-    "no": 0.6698694767588736
+    "yes": 0.8627901553076728,
+    "no": 0.13720984469232722
    },
    "reason": "policy",
-   "latency_ms": 1048
+   "latency_ms": 712
   },
   {
    "id": "single-05",
@@ -664,11 +664,11 @@
     "previous": "Shall I move your Wi-Fi to channel 11?"
    },
    "probs_raw": {
-    "yes": 0.1281630049376132,
-    "no": 0.8718369950623869
+    "yes": 0.07942724967382267,
+    "no": 0.9205727503261774
    },
    "reason": "policy",
-   "latency_ms": 1045
+   "latency_ms": 725
   },
   {
    "id": "single-06",
@@ -682,11 +682,11 @@
     "previous": "Is the light on the router orange or red?"
    },
    "probs_raw": {
-    "yes": 0.07823387111842754,
-    "no": 0.9217661288815724
+    "yes": 0.016212558778194053,
+    "no": 0.983787441221806
    },
    "reason": "policy",
-   "latency_ms": 1037
+   "latency_ms": 821
   }
  ]
 }
