@@ -28,6 +28,20 @@ def looks_like_a_tool_call(text: str) -> bool:
     return bool(text) and bool(_TEXT_TOOL_CALL.search(text))
 
 
+# Qwen 3.8 27B UD-Q3_K_XL sometimes writes a draft and a second "</think>" although the prompt already closed the think
+# block (reasoning off); LM Studio leaves both in the content. Only the text after the last closing tag is the answer.
+THINK_TAG = re.compile(r"</?think>")
+
+
+def strip_reasoning(text: str) -> str:
+    if not text or "think>" not in text:
+        return text
+    before, closing, after = text.rpartition("</think>")
+    if closing and not after.strip():
+        return strip_reasoning(before)   # a tag at the very end: the answer is before it
+    return THINK_TAG.sub("", after).strip()
+
+
 class TurnTimeout(Exception):
     """The turn used up TURN_BUDGET_SECONDS; the caller answers with its "technical problem" reply."""
 
@@ -140,6 +154,7 @@ def run_tool_loop(*, model: str, system_prompt: Callable[[], str], tools: list, 
         else:
             msg = _complete(deadline, **request).choices[0].message
         llm_ms += int((time.perf_counter() - started) * 1000)
+        msg.content = strip_reasoning(msg.content)
         if not msg.tool_calls:
             # Asked once more, without streaming only: streamed text has already gone out. The caller replaces an
             # answer that still has the markup.

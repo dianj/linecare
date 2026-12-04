@@ -58,7 +58,10 @@ One customer turn (diagram: [linecare_diagram.svg](../linecare_diagram.svg)):
    arguments checked (undeclared ones dropped) → tool → JSON result with `status`. An answer with a tool call
    written as text (`<call>reboot_router{...}</call>`, seen once on Gemma in Bulgarian: nothing ran, the words said it
    did) is asked once more with a one-time note; if it still has the markup, or on voice where the text is already
-   out, the customer gets a fixed "nothing was done yet" reply instead.
+   out, the customer gets a fixed "nothing was done yet" reply instead. Qwen 3.8 27B UD-Q3_K_XL sometimes writes a
+   draft, a stray `</think>` and the answer again (9 of about 250 replies); only the text after the last closing tag
+   is kept (`strip_reasoning`). On voice the draft is already being spoken, so it is said to its end and the rest
+   is not said again; the transcript keeps the final text.
 4. After every round the history is redacted; the turn, the tool calls and the timings are logged (redacted).
 5. Response: `reply`, `tool_calls` (redacted arguments, status, and for `search_help` the sources), `state`.
 

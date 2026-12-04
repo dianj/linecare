@@ -5,7 +5,7 @@ import time
 from dataclasses import dataclass, field
 
 from linecare import config, db, decisions
-from linecare.agents.loop import looks_like_a_tool_call, run_tool_loop, trim_history
+from linecare.agents.loop import THINK_TAG, looks_like_a_tool_call, run_tool_loop, trim_history
 from linecare.agents.prompts import build_customer_prompt
 from linecare.handover import ACTION_TOOLS, DIAGNOSTIC_TOOLS, describe
 from linecare.language import detect_language
@@ -59,12 +59,25 @@ class _Speaker:
     def __init__(self, on_sentence, hold_back):
         self.on_sentence, self.hold_back = on_sentence, hold_back
         self.stream, self.checked, self.muted, self.said = SentenceStream(), False, False, []
+        self.draft_ended = False   # a leaked "</think>": what follows repeats the draft already spoken (loop.py)
 
     def text(self, piece: str) -> None:
         for sentence in self.stream.feed(piece):
             self._say(sentence)
 
     def _say(self, sentence: str) -> None:
+        if self.draft_ended:
+            return
+        if "think>" in sentence:
+            head, closing, tail = sentence.partition("</think>")
+            head = THINK_TAG.sub("", head).strip()
+            if closing and (head or self.said):
+                self.draft_ended = True     # the customer hears the draft to its end; it is not said twice
+                sentence = head
+            else:                           # nothing said yet: the answer starts after the tag
+                sentence = THINK_TAG.sub("", tail if closing else sentence).strip()
+            if not sentence:
+                return
         if not self.checked:
             self.checked = True
             self.muted = self.hold_back()
