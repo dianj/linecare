@@ -1,5 +1,5 @@
 # Tested versions; the upper bounds keep the next major release from breaking a fresh install.
-fastapi>=0.165,<1
+fastapi>=0.165.2,<1
 uvicorn>=0.54,<1
 openai>=3.60.0,<4
 httpx>=0.29.0,<1
