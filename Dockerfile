@@ -21,7 +21,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
 # Security fixes released after the pinned base image (the CI Trivy scan fails on any fixable HIGH/CRITICAL).
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+# CI passes the date here, so this cached layer is rebuilt at least once a day and picks up new Debian fixes.
+ARG APT_REFRESH=none
+RUN echo "apt refresh: $APT_REFRESH" && apt-get update && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 # Exact versions from the lock, every file checked against its hash (SECURITY.md).
