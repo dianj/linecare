@@ -293,7 +293,10 @@ the README.
 ## 10. Voice
 
 - **Speech-to-text**: faster-whisper `large-v3-turbo` on the CPU (int8, voice activity detection), restricted to
-  English and Bulgarian (short Bulgarian clips are often labelled Russian otherwise), with a domain prompt.
+  English and Bulgarian, with a domain prompt. Whisper's language guess counts only when English or Bulgarian reaches
+  `LANGUAGE_CLEAR` (0.5): short Bulgarian replies come back as Russian, Indonesian ... with both near zero, and comparing
+  those two numbers took "Да." for English ("Duh."). Below it the clip is transcribed in both and the transcript with
+  the higher mean log-probability wins (edge-tts test voices, 2026-12-12: Bulgarian 20/20, was 14/20; English 20/20).
   The prompt's example account number is spaced as callers say it ("Q N 2 0 0 0 0 8"), has four zeros like the real
   ones and belongs to no customer: with "QN-100042" Whisper merged spoken digits ("QN-10003") and copied the example
   into transcripts; with three zeros it still dropped one. A/B on the voice-eval turns: 5/20, 43/48, 48/48.

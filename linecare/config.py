@@ -80,6 +80,9 @@ WHISPER_MODEL = os.environ.get("WHISPER_MODEL", "large-v3-turbo")
 MAX_AUDIO_BYTES = 15 * 1024 * 1024
 MAX_AUDIO_SECONDS = int(os.environ.get("MAX_AUDIO_SECONDS", "60"))  # longer recordings are refused
 VOICE_LANGUAGES = ("en", "bg")
+# Whisper's language guess counts only at this probability; below it the clip is transcribed in both languages and
+# the surer transcript wins (edge-tts voices: English clips 0.97+, misread Bulgarian ones below 0.3).
+LANGUAGE_CLEAR = 0.5
 # The example id is spaced as callers say it and has four zeros like the real ones, but is no customer's (a copied
 # example fails the lookup): with "QN-100042" Whisper merged spoken digits ("Q N 1 0 0 0 0 3" -> "QN-10003") and
 # copied the example into transcripts; with three zeros it still dropped one. Review T18.C5, on the voice-eval

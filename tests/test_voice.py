@@ -53,8 +53,11 @@ def test_replies_are_prepared_for_speech():
 
 
 class FakeWhisper:
-    def __init__(self, probs=None, fail=False, text=" Q N one zero zero zero zero three | no internet "):
+    def __init__(self, probs=None, fail=False, text=" Q N one zero zero zero zero three | no internet ",
+                 per_language=None):
+        """per_language: {language: (text, avg_logprob)} for clips whose language has to be decided by transcribing."""
         self.probs, self.fail, self.text, self.kwargs = probs or {}, fail, text, None
+        self.per_language, self.transcribed = per_language or {}, []
 
     def detect_language(self, audio, **kwargs):
         if self.fail:
@@ -63,12 +66,31 @@ class FakeWhisper:
 
     def transcribe(self, audio, language, **kwargs):
         self.kwargs = {"language": language, **kwargs}
-        return [type("Segment", (), {"text": part})() for part in self.text.split("|")], None
+        self.transcribed.append(language)
+        text, logprob = self.per_language.get(language, (self.text, -0.3))
+        return [type("Segment", (), {"text": part, "avg_logprob": logprob})() for part in text.split("|")], None
 
 
-def test_only_english_and_bulgarian_are_compared():
-    assert stt.pick_supported_language(FakeWhisper({"ru": 0.6, "mk": 0.2, "bg": 0.15, "en": 0.05}), "A") == "bg"
+def test_detection_is_trusted_only_when_english_or_bulgarian_is_clear():
+    assert stt.pick_supported_language(FakeWhisper({"bg": 0.9, "ru": 0.05}), "A") == "bg"
+    assert stt.pick_supported_language(FakeWhisper({"en": 0.98}), "A") == "en"
+    assert stt.pick_supported_language(FakeWhisper({"ru": 0.6, "mk": 0.2, "bg": 0.15, "en": 0.05}), "A") is None
     assert stt.pick_supported_language(FakeWhisper(fail=True), "A") == "en"
+
+
+def test_an_unclear_clip_is_transcribed_in_both_languages_and_the_surer_one_wins(monkeypatch):
+    """Measured with the edge-tts test voices (2026-12-12): "Да." gave en 0.18, bg 0.00 and came back as "Duh.",
+    "Благодаря, това е всичко." as "Thank you very much." (6 of 20 short Bulgarian clips in English): comparing two tiny
+    numbers is no decision. When neither language is clear, Whisper's own score of each transcript decides."""
+    monkeypatch.setattr(faster_whisper, "decode_audio", lambda path: "AUDIO")
+    model = FakeWhisper({"ru": 0.26, "en": 0.18, "bg": 0.0},
+                        per_language={"bg": (" Да. ", -0.2), "en": (" Duh. ", -1.3)})
+    monkeypatch.setattr(stt, "get_whisper_model", lambda: model)
+    assert stt.transcribe_audio("clip.webm") == ("Да.", "bg") and sorted(model.transcribed) == ["bg", "en"]
+
+    clear = FakeWhisper({"en": 0.99})
+    monkeypatch.setattr(stt, "get_whisper_model", lambda: clear)
+    assert stt.transcribe_audio("clip.webm") == ("QN-100003 no internet", "en") and clear.transcribed == ["en"]
 
 
 def test_transcription_normalises_the_account_number(monkeypatch):
