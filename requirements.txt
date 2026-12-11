@@ -1,7 +1,7 @@
 # Tested versions; the upper bounds keep the next major release from breaking a fresh install.
-fastapi>=0.165,<1
-uvicorn>=0.54,<1
-openai>=3.60.0,<4
+fastapi>=0.165.2,<1
+uvicorn>=0.55.0,<1
+openai>=3.65.0,<4
 httpx>=0.29.0,<1
 pydantic>=2.14.4,<3
 python-multipart>=0.0.34,<1
@@ -9,6 +9,6 @@ chromadb>=1.5.9,<2
 fastembed>=0.9.1,<1
 faster-whisper>=1.2.1,<2
 av<19  # faster-whisper 1.2.x passes metadata_errors, removed in PyAV 19
-edge-tts>=7.3.1,<8
+edge-tts>=7.4.2,<8
 tzdata>=2026.6  # zoneinfo data where the OS has none (Windows, slim images)
 mcp>=2.3,<3  # linecare/mcp_server.py (MCP server with the customer tools)
