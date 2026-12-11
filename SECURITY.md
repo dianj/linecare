@@ -38,6 +38,15 @@ Please open a GitHub issue, or, for anything that should not be public, use GitH
 No fixed version exists yet for these four. Review them again when chromadb publishes one, or before running Chroma
 as a server.
 
+| Advisory | Package | Why it is accepted for now |
+|---|---|---|
+| PYSEC-2026-4403 (CVE-2026-111182, GHSA-8w9h-qcf8-jg86) | orjson 3.13.0 | `orjson.loads()` key-hash collision. |
+| PYSEC-2026-4404 (CVE-2026-111186, GHSA-gxwc-9pfr-x84p) | orjson 3.13.0 | `orjson.dumps()` buffer overrun with lists of strings and numbers. |
+| PYSEC-2026-4405 (CVE-2026-111189, GHSA-xx49-6mph-j9xm) | orjson 3.13.0 | `orjson.loads()` on a released `memoryview`. |
+| PYSEC-2026-4406 (CVE-2026-120506, GHSA-x24x-6cph-g679) | orjson 3.13.0 | `orjson.dumps()` buffer overrun with nested arrays. |
+
+orjson is not a direct dependency and the app's code never imports it; it comes in through chromadb. In chromadb only the HTTP client and server modules use it, and the app runs Chroma embedded (`PersistentClient`), so those modules are not used. No fixed orjson version exists yet (2026-12-11): CI ignores these four until one does; then remove the ignores and upgrade orjson in the lock.
+
 ## What the app does about its own risks
 
 The identity gate, the two-step confirmations with the calibrated confirmation gate, least privilege per agent, PIN
