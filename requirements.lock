@@ -725,9 +725,9 @@ edge-tts==7.4.2 \
     --hash=sha256:5fbb9f94f1bcde2964776cd62640e652a1f8b437e3d1b853e81af252e1136492 \
     --hash=sha256:af0a696013273e8637d44fa3fc7b261d6a3f00f1a28de6994e053a34037b2953
     # via -r requirements.txt
-fastapi==0.167.0 \
-    --hash=sha256:22199e232db1f211319e78da9a3eaea1ed18e1060d9c712d194f430a86cf68da \
-    --hash=sha256:824ab1a0aaed21e2bfea98c9e4b77e673d5d75a26e7e2d61c599319b822cd432
+fastapi==0.168.4 \
+    --hash=sha256:20f79c987662b83fffef28c71b4893335f5019638e05ab99d9da7c836bed107a \
+    --hash=sha256:93a769d406576581ac037d6f4b6a16f065b6a010f4749175a11a20506cafaf66
     # via -r requirements.txt
 fastembed==0.9.1 \
     --hash=sha256:8b4b2881ea85a4d36e8f284466671437b3fed869c33cdc71d6f6c48ddff115c7 \
@@ -1708,9 +1708,9 @@ onnxruntime==1.32.0 \
     #   chromadb
     #   fastembed
     #   faster-whisper
-openai==3.66.0 \
-    --hash=sha256:2764e304af68a61827c3f27f9e6aaf613fbdcad7c37a34b098f5a51e5fe4c934 \
-    --hash=sha256:8c7436cd737cc08dc33f6154f284065ebed17643ece9558982efa908fb76e794
+openai==3.74.1 \
+    --hash=sha256:9ec74ea45877387c6eb84c18eeedf2b7ca1327cd164d1a3abe1cb0d36cd28c6a \
+    --hash=sha256:d929e767ec9f855e329778ec1d2b10e6620808d7abe2665a70612ce3c33f63ba
     # via -r requirements.txt
 opentelemetry-api==1.45.2 \
     --hash=sha256:2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34 \
