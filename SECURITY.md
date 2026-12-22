@@ -44,8 +44,11 @@ as a server.
 | PYSEC-2026-4404 (CVE-2026-111186, GHSA-gxwc-9pfr-x84p) | orjson 3.13.0 | `orjson.dumps()` buffer overrun with lists of strings and numbers. |
 | PYSEC-2026-4405 (CVE-2026-111189, GHSA-xx49-6mph-j9xm) | orjson 3.13.0 | `orjson.loads()` on a released `memoryview`. |
 | PYSEC-2026-4406 (CVE-2026-120506, GHSA-x24x-6cph-g679) | orjson 3.13.0 | `orjson.dumps()` buffer overrun with nested arrays. |
+| CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) | pillow 13.0.0 | `ImageMath` integer divide or modulo of `INT32_MIN` by `-1` crashes the process (a mode-`I` image from a crafted TIFF). |
 
 orjson is not a direct dependency and the app's code never imports it; it comes in through chromadb. In chromadb only the HTTP client and server modules use it, and the app runs Chroma embedded (`PersistentClient`), so those modules are not used. No fixed orjson version exists yet (2026-12-11): CI ignores these four until one does; then remove the ignores and upgrade orjson in the lock.
+
+pillow is not a direct dependency; it comes in through fastembed, which uses it only for image embeddings. The app embeds text only, and no code in the app or in its dependencies calls `ImageMath`. No fixed pillow version exists yet (2026-12-22): CI ignores this advisory until one does; then remove the ignore and upgrade pillow in the lock.
 
 ## What the app does about its own risks
 
