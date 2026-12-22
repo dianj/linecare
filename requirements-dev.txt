@@ -1,7 +1,7 @@
 # Exact versions, so local runs and CI use the same tools (playwright must match its installed browsers).
 pytest==9.2.0
 pytest-playwright==0.10.0
-playwright==1.66.0
+playwright==1.66.1
 pytest-cov==7.1.0
 httpx==0.29.0
 ruff==0.17.7
