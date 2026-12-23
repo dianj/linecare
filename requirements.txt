@@ -1,6 +1,6 @@
 # Tested versions; the upper bounds keep the next major release from breaking a fresh install.
 fastapi>=0.168.1,<1
-uvicorn>=0.56.0,<1
+uvicorn>=0.58.0,<1
 openai>=3.69.1,<4
 httpx>=0.29.0,<1
 pydantic>=2.14.4,<3
