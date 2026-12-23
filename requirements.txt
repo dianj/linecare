@@ -6,7 +6,7 @@ httpx>=0.29.0,<1
 pydantic>=2.14.4,<3
 python-multipart>=0.0.34,<1
 chromadb>=1.5.9,<2
-fastembed>=0.9.1,<1
+fastembed>=0.10.0,<1
 faster-whisper>=1.2.1,<2
 av<19  # faster-whisper 1.2.x passes metadata_errors, removed in PyAV 19
 edge-tts>=7.4.2,<8
