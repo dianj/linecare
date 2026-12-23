@@ -729,9 +729,9 @@ fastapi==0.168.4 \
     --hash=sha256:20f79c987662b83fffef28c71b4893335f5019638e05ab99d9da7c836bed107a \
     --hash=sha256:93a769d406576581ac037d6f4b6a16f065b6a010f4749175a11a20506cafaf66
     # via -r requirements.txt
-fastembed==0.9.1 \
-    --hash=sha256:8b4b2881ea85a4d36e8f284466671437b3fed869c33cdc71d6f6c48ddff115c7 \
-    --hash=sha256:95042ac7f685bda6697861066d49f8b119fbde8b75ed5162bbb7e84e2dad0e1d
+fastembed==0.10.0 \
+    --hash=sha256:1822bb6e61bbce2acd26176450b537fef984a03260a5260c870c001aa2712987 \
+    --hash=sha256:441aac5bd639e9d2a3297890cdbbed883f38c2ec78e72491ebc89ec74f24af04
     # via -r requirements.txt
 faster-whisper==1.2.1 \
     --hash=sha256:79a66ad50688c0b794dd501dc340a736992a6342f7f95e5811be60b5224a26a7
@@ -1270,13 +1270,13 @@ markdown-it-py==4.2.0 \
     --hash=sha256:04a21681d6fbb623de53f6f364d352309d4094dd4194040a10fd51833e418d49 \
     --hash=sha256:9f7ebbcd14fe59494226453aed97c1070d83f8d24b6fc3a3bcf9a38092641c4a
     # via rich
-mcp==2.3.0 \
-    --hash=sha256:8b147a50441cf059dc88c684e0aeed3687f0aa0f39c6cde7b90330effd2b34d8 \
-    --hash=sha256:dd0c44c089d16453e8ae31a3877a0054d7a2314caaa81f5e0541b9b1734b2377
+mcp==2.4.1 \
+    --hash=sha256:172d0b4eca9ec477363d66482792d4f94fffed40d63983403bf4ed9d179f0681 \
+    --hash=sha256:9617ceb4193b1f6600c38749a71a5ec707fbc1201f8ae5bff2d951252eb5030d
     # via -r requirements.txt
-mcp-types==2.3.0 \
-    --hash=sha256:968efdbdaedfab06adae40d378a34395f1090c5921d4be3c9cde283aaf76d91d \
-    --hash=sha256:d1e46549edb35ee19a94940fcee6d1addd7e589ab7ea92dda83f5d84781fc362
+mcp-types==2.4.1 \
+    --hash=sha256:330e190ecf6bf41386cf101fd275545f68479887c2c44d622658d749b367295a \
+    --hash=sha256:7de6ba58ee5448a5609e7b78781c84bea90d6dbf624eaee0f62ff1adc8be8f3a
     # via mcp
 mdurl==0.1.2 \
     --hash=sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8 \
@@ -2534,9 +2534,9 @@ python-dotenv==1.2.4 \
     # via
     #   pydantic-settings
     #   uvicorn
-python-multipart==0.0.34 \
-    --hash=sha256:b998ae90ca6e1e363261ce2e0e230281b8af53867b757970abd69ee9edcd843a \
-    --hash=sha256:ebacd224bd686eee2f9aa1066a657affe07435a185834e05e5235e2e59173e91
+python-multipart==0.0.37 \
+    --hash=sha256:d5b93904aa435d764f9fe8136daf870671aeaba51655be8c1112131bfe8369cd \
+    --hash=sha256:fb853e2f2e160cd6139a296c638bb656ab78c5fd37ae07b73e50801b7d936808
     # via
     #   -r requirements.txt
     #   mcp
@@ -2921,9 +2921,9 @@ urllib3==2.8.0 \
     # via
     #   kubernetes
     #   requests
-uvicorn==0.56.0 \
-    --hash=sha256:060a22a20146effda0dc29a84b500504a5645f357b796f2e53c075b39c3ca440 \
-    --hash=sha256:978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d
+uvicorn==0.58.0 \
+    --hash=sha256:438461e63406d4d7688c70cfe5b83ac9bbb3dae0554e653fe4d154c64665603e \
+    --hash=sha256:fa388b2da85283ab6fe2d656cff2c5e067c510b10db907ef71b5903deca4c62f
     # via
     #   -r requirements.txt
     #   chromadb
