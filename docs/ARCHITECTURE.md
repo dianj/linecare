@@ -390,7 +390,9 @@ separate request made by the browser after the text is shown.
 - **Tests** (`tests/`, no GPU or network): session, redaction, registry, every tool's rules, technician matrix,
   CRM contract, handover summary, knowledge base (filters, post-filter, wrapper, sync), voice with fake Whisper and
   edge-tts, full HTTP turns with a scripted fake LLM, and Playwright tests for XSS, chips, confirmations and the
-  microphone flow.
+  microphone flow. `tests/e2e/test_axe.py` runs axe-core 4.14.1 (vendored in `tests/e2e/vendor/`, MPL-2.0) for WCAG
+  2.1 A/AA on the customer view, the three staff sign-in forms, the operator console with a claimed handover, the
+  helpdesk with an answer and the metrics with a transcript: 0 violations.
 - **Real-model evals** (`evals/run_evals.py`): 50 conversations in 9 groups (diagnosis, confirmation, identity,
   grounding, leakage, policy, handover, helpdesk, voice), graded on state first (tool calls, bookings, cases, the
   mock systems) and wording second, on a fresh copy of the data each run. Results and what they found:
