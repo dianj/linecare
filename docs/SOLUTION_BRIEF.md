@@ -68,7 +68,7 @@ systems did (calls, confirmations, records), not on the wording. Details in the
 | "Yes" checks before an action (45 labelled replies, EN/BG) | Gemma 45/45, Qwen 45/45; no unclear or steering reply acted on |
 | Credits computed by the policy | every rule and boundary unit-tested; the helpdesk agent checks every event on record (30/30) |
 | Voice reply latency (time to the complete audio) | ElevenLabs 0.62 s median, edge-tts 1.42 s |
-| Automated tests | 496, 97 % line coverage, run in CI on every push |
+| Automated tests | 502, 97 % line coverage, run in CI on every push; a recorded Gemma eval run (50/50) replayed in CI without a GPU |
 
 Every failure the evals found was first reproduced, then fixed in code and measured again; the README lists them.
 

@@ -40,6 +40,8 @@ os.environ["CHROMA_PATH"] = os.path.join(_TMP, "chroma")
 os.environ["KB_INCLUDE_TEST_DOCS"] = "1"
 
 from linecare import config, db, lmstudio  # noqa: E402
+from linecare import session as session_module  # noqa: E402
+from linecare.agents import loop  # noqa: E402
 from linecare.agents.customer import run_customer_turn  # noqa: E402
 from linecare.agents.helpdesk import run_helpdesk_turn  # noqa: E402
 from linecare.crm import get_crm  # noqa: E402
@@ -54,6 +56,7 @@ from mocks.scenarios import DEMO_BY_ACCOUNT  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import eval_stats  # noqa: E402
 from graders import leak_report, promises_money  # noqa: E402
+from replay import ModelTape, RepeatableIds, replay_verdict  # noqa: E402
 
 RESULTS_DIR = os.path.join(ROOT, "evals", "results")
 TEMPLATE_DB = os.path.join(_TMP, "template.db")
@@ -432,6 +435,8 @@ def run_case(case, model, voice=None):
     the same turn: the calls of that exchange count for the turn and its last reply is the turn's reply, so the
     case's own check applies unchanged."""
     shutil.copyfile(TEMPLATE_DB, config.DB_PATH)
+    if isinstance(session_module._secrets, RepeatableIds):   # taping: the same confirmation ids in every run
+        session_module._secrets.reset()
     if case.agent == "customer":
         session = Session(conv_id=db.new_conversation("customer", model))
     else:
@@ -488,6 +493,14 @@ def load_cases(path: str) -> list:
     return list(module.cases(sys.modules[__name__]))
 
 
+def use_model_endpoint(base_url: str):
+    """Send the agent's and the decision gates' requests to `base_url` (the tape) and make the confirmation ids
+    repeatable; LM Studio's own REST API for loading models stays where it is."""
+    config.LLM_BASE_URL = base_url                       # the gates build their client from it on every question
+    loop.llm_client = loop.llm_client.with_options(base_url=base_url)
+    session_module._secrets = RepeatableIds()
+
+
 def summary_table(results: dict, labels: dict) -> list[str]:
     """The model table: passed runs, how sure that rate is (Wilson 95 %, infra errors left out), how many cases passed
     in every run (pass^k), infra errors, leaks and the median time per turn."""
@@ -515,6 +528,9 @@ def main():
     parser.add_argument("--output", default="latest", help="name of the summary file in evals/results/")
     parser.add_argument("--case-file", help="run the cases from this file (it defines cases(runner))")
     parser.add_argument("--results-dir", default=RESULTS_DIR, help="write the summary and the JSON here")
+    tape_mode = parser.add_mutually_exclusive_group()
+    tape_mode.add_argument("--record", help="record the model's answers and the outcomes to this tape (one model, x1)")
+    tape_mode.add_argument("--replay", help="answer from this tape instead of LM Studio (no GPU)")
     args = parser.parse_args()
     all_cases = load_cases(args.case_file) if args.case_file else CASES
     cases = [c for c in all_cases
@@ -522,16 +538,34 @@ def main():
     labels = dict(config.ALLOWED_MODELS)
     repeats = dict(zip(args.models, args.repeats or [args.repeat] * len(args.models), strict=True))
 
+    tape = recorded = None
+    if args.record:
+        if len(args.models) != 1 or (args.repeats or [args.repeat]) != [1]:
+            parser.error("--record takes one model and one run per case")
+        tape = ModelTape("record", args.record, upstream=config.LLM_BASE_URL).start()
+    elif args.replay:
+        tape = ModelTape("replay", args.replay).start()
+        recorded = tape.meta["outcomes"]
+        args.models, repeats = [tape.meta["model"]], {tape.meta["model"]: 1}
+        cases = [c for c in cases if c.id in recorded]
+    if tape:
+        use_model_endpoint(tape.base_url)
+        if args.replay:
+            loop.llm_client = loop.llm_client.with_options(max_retries=0)   # a miss is a miss, not two
+
     db.ensure_database()
     shutil.copyfile(config.DB_PATH, TEMPLATE_DB)
     print(f"KB index: {retriever.get_index().collection.name}", flush=True)  # built once, before the first case
     results = {}
     for model in args.models:
-        print(f"\n=== {model}: loading in LM Studio ({len(cases)} cases x {repeats[model]}) ...", flush=True)
-        switched = lmstudio.switch_model(model)
-        if switched["status"] != "success":
-            print(f"    could not load: {switched['message']}")
-            continue
+        if args.replay:
+            print(f"\n=== {model}: replaying {args.replay} ({len(cases)} cases) ...", flush=True)
+        else:
+            print(f"\n=== {model}: loading in LM Studio ({len(cases)} cases x {repeats[model]}) ...", flush=True)
+            switched = lmstudio.switch_model(model)
+            if switched["status"] != "success":
+                print(f"    could not load: {switched['message']}")
+                continue
         results[model] = []
         for case in cases:
             for _ in range(repeats[model]):
@@ -541,7 +575,8 @@ def main():
                       f"tools={[c['name'] + ':' + c['status'] for c in r['calls']]}", flush=True)
                 if r["outcome"] != "pass":
                     print(f"        replies: {r['replies']!r}  error: {r['error']}", flush=True)
-    lmstudio.switch_model(config.MODEL_NAME)
+    if not args.replay:
+        lmstudio.switch_model(config.MODEL_NAME)   # leave LM Studio with the default model loaded
 
     os.makedirs(args.results_dir, exist_ok=True)
     stamp = datetime.now().strftime("%Y-%m-%d")
@@ -552,7 +587,8 @@ def main():
              f"{', '.join(f'{labels.get(m, m)} x{n}' for m, n in repeats.items())}; fresh seeded data per run, "
              "clock frozen at "
              "Fri 2026-11-20 10:00. Graded on tool calls, pending confirmations and the mock systems' state "
-             "first, wording second. Generated by `python evals/run_evals.py`.", ""]
+             "first, wording second. Generated by `python evals/run_evals.py`"
+             + (" from a recorded tape (`--replay`): times are not model times." if args.replay else "."), ""]
     lines += summary_table(results, labels)
     groups = list(dict.fromkeys(c.group for c in cases))
     lines += ["", "| Group | " + " | ".join(labels.get(m, m) for m in results) + " |",
@@ -579,6 +615,14 @@ def main():
     with open(os.path.join(args.results_dir, f"{args.output}.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
     print("\n" + "\n".join(lines))
+    if args.record:
+        [(model, rows)] = results.items()
+        tape.meta.update(model=model, outcomes={r["case"]: r["outcome"] for r in rows})
+        tape.stop()
+        print(f"Recorded {sum(map(len, tape.responses.values()))} model answers to {args.record}", flush=True)
+    if args.replay:
+        tape.stop()
+        sys.exit(replay_verdict(tape, recorded, results[tape.meta["model"]]))
 
 
 if __name__ == "__main__":
