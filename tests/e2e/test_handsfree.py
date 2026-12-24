@@ -134,7 +134,7 @@ def speak(page, seconds):
 
 def test_hands_free_sends_a_turn_when_the_customer_stops_speaking(page, app_url, fake_lm, heard):
     fake_lm.script(reply="Sorry to hear that. What is your account number?")
-    page.add_init_script(OSCILLATOR_MICROPHONE)
+    page.add_init_script(OSCILLATOR_MICROPHONE + "localStorage.setItem('voiceConsent', 'yes');")
     page.goto(app_url)
     page.check("#handsFree")
     expect(page.locator("#hint")).to_have_text("Hands-free: just speak.")
@@ -152,7 +152,7 @@ def test_hands_free_sends_a_turn_when_the_customer_stops_speaking(page, app_url,
 def test_talking_over_the_reply_stops_it_and_starts_the_next_turn(page, app_url, fake_lm, heard):
     fake_lm.script(reply="Sorry to hear that. Let me explain a few things you can try at home first.")
     fake_lm.script(reply="Of course. What is your account number?")
-    page.add_init_script(OSCILLATOR_MICROPHONE)
+    page.add_init_script(OSCILLATOR_MICROPHONE + "localStorage.setItem('voiceConsent', 'yes');")
     page.goto(app_url)
     page.check("#handsFree")
     page.wait_for_timeout(500)
@@ -166,7 +166,7 @@ def test_talking_over_the_reply_stops_it_and_starts_the_next_turn(page, app_url,
 
 
 def test_turning_hands_free_off_releases_the_microphone(page, app_url, heard):
-    page.add_init_script(OSCILLATOR_MICROPHONE)
+    page.add_init_script(OSCILLATOR_MICROPHONE + "localStorage.setItem('voiceConsent', 'yes');")
     page.goto(app_url)
     page.check("#handsFree")
     expect(page.locator("#hint")).to_have_text("Hands-free: just speak.")

@@ -74,6 +74,13 @@ KB_MIN_SCORE = float(os.environ["KB_MIN_SCORE"]) if os.environ.get("KB_MIN_SCORE
 KB_INCLUDE_TEST_DOCS = os.environ.get("KB_INCLUDE_TEST_DOCS", "0") == "1"
 KB_TOP_K = 4
 
+# --- Retention (linecare/retention.py, review T18.B5); 0 = keep everything ---
+# Conversation text (transcripts, tool arguments, live chat, handover summaries) is erased this many days after the
+# conversation's last activity; the numbers stay for the metrics.
+RETENTION_DAYS = int(os.environ.get("RETENTION_DAYS", "30"))
+# The staff access log (who looked at whose data, and why) is kept longer.
+AUDIT_RETENTION_DAYS = int(os.environ.get("AUDIT_RETENTION_DAYS", "365"))
+
 # --- Voice (see linecare/voice/) ---
 # Speech-to-text runs locally on the CPU; the GPU is kept for the chat model.
 WHISPER_MODEL = os.environ.get("WHISPER_MODEL", "large-v3-turbo")

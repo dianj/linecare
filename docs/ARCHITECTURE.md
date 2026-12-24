@@ -84,6 +84,15 @@ fresh); LineCare owns the conversation log (`conversations`, `turns`, `tool_call
 and the FakeCRM tables (`crm_contacts`, `crm_cases`, `crm_case_comments`). Everything LineCare stores is already
 redacted.
 
+**Retention** (`linecare/retention.py`, at start-up and daily): `RETENTION_DAYS` (30) after a conversation's last
+activity (its start, end, newest turn or live chat message) its text is erased: `turns.text_redacted`, tool arguments
+and result texts (a blocked call keeps only its `reason=` code, which Metrics counts), `live_messages`, the handover
+summary (its language stays) and assist card, and the account number on the conversation and handover;
+`conversations.text_removed_at` marks it. The rows and their numbers stay, so the metrics do not change. A
+conversation with a queued or claimed handover is skipped. `audit_log` rows go after `AUDIT_RETENTION_DAYS` (365).
+CRM cases and comments and `internal_tickets` are not touched. Voice recordings are never stored (a temporary file
+for speech-to-text, deleted at once); the customer view asks for consent before the first recording.
+
 ## 5. Mock systems and scenarios
 
 `mocks/seed.py` builds 200 customers in 12 areas of 3 cities with random seed 42; PINs are stored as salted

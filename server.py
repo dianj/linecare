@@ -22,7 +22,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingRes
 from openai import APIConnectionError, APITimeoutError
 from pydantic import BaseModel, Field
 
-from linecare import config, db, handover_queue, live_chat, metrics, ratelimit
+from linecare import config, db, handover_queue, live_chat, metrics, ratelimit, retention
 from linecare.agents.customer import run_customer_turn
 from linecare.agents.helpdesk import run_assist, run_helpdesk_turn
 from linecare.agents.loop import TurnTimeout, llm_client
@@ -53,8 +53,11 @@ async def lifespan(_app: FastAPI):
     threading.Thread(target=_sync_pending_cases, daemon=True).start()
     # The "One moment, I'm checking." clips, so even the first voice turn plays one without waiting for the provider.
     warm_filler = asyncio.create_task(filler_voice.warm(tts_provider, config.TTS_VOICES))
+    # Conversation text older than RETENTION_DAYS is erased now and daily (linecare/retention.py).
+    cleaning = asyncio.create_task(retention.run_daily())
     yield
     warm_filler.cancel()
+    cleaning.cancel()
 
 
 def _sync_pending_cases():
@@ -472,10 +475,11 @@ def customer_reset(request: Request):
 @app.get("/api/customer/state")
 def customer_state(request: Request):
     cookie = request.cookies.get(SESSION_COOKIE)
-    if cookie not in sessions:
-        return JSONResponse({"state": blank_state()})
+    if cookie not in sessions:     # retention_days: for the voice consent notice in the customer view
+        return JSONResponse({"state": blank_state(), "retention_days": config.RETENTION_DAYS})
     sessions.move_to_end(cookie)
-    return respond({"state": public_state(sessions[cookie]["session"])}, cookie)
+    return respond({"state": public_state(sessions[cookie]["session"]), "retention_days": config.RETENTION_DAYS},
+                   cookie)
 
 
 @app.get("/api/customer/live")

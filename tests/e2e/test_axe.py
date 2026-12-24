@@ -28,6 +28,10 @@ def test_the_customer_view_has_no_axe_violations(page, app_url, fake_lm, monkeyp
     page.goto(app_url)
     expect(page.locator("#demo tr")).to_have_count(6)
     assert_no_axe_violations(page)  # start: greeting, demo customers, input, mic, voice switch
+    page.click("#mic")
+    expect(page.locator("#voiceConsent")).to_be_visible()
+    assert_no_axe_violations(page)  # the voice consent notice
+    page.get_by_role("button", name="Type instead").click()
 
     passages = [retriever.Passage("PUB-09", "Payment methods", "Cash", "Pay at a shop.", "public", "policy", "en",
                                   0.9)]

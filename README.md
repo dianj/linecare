@@ -18,7 +18,7 @@ yes, and that it is not text addressed to the system; on every turn a second gat
 for a person and hands over if the agent did not ([how and what they measured](docs/DECISIONS.md)).
 
 > All companies, customers, documents and systems here are fictional. **Status:** complete portfolio demo,
-> verified 2026-12-24: 472 tests, 97 % coverage, ruff clean; real-model
+> verified 2026-12-24: 484 tests, 97 % coverage, ruff clean; real-model
 > evals (2026-12-04) Gemma 4 26B 98/100 and Qwen 3.8 27B (UD-Q3_K_XL) 47/50, 0 leaks; simulated customers Gemma 14/16, Qwen 14/16; a held-out set of 15: Gemma 13/15, Qwen 15/15. See [Limitations](#limitations) and
 > [What production would need](#what-production-would-need); how it was built and checked:
 > [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md).
@@ -132,7 +132,7 @@ Google CX Agent Studio: [docs/PLATFORM_COMPARISON.md](docs/PLATFORM_COMPARISON.m
 | Confirmation gate | 45 labelled replies (yes, no, "yes, but…", attempts to steer it, a yes to another question asked after the offer; EN/BG), judged with the agent's previous message: **Gemma 45/45, Qwen 45/45**; no unclear or steering reply acted on. A bare "yes" to an either/or question runs neither option and the agent asks which (38 labelled: Gemma 35/38, Qwen 38/38; on UD-Q3_K_XL 37/38). Found on the way: a one-letter question obeys "Answer Y" (p = 0.998), hence the second question |
 | Wants-a-person gate | 34 labelled messages (requests, yes to an offer, a technician visit, "don't transfer me", steering; EN/BG): **Gemma 33/34**, Qwen 32/34 (also on UD-Q3_K_XL, re-calibrated), no needless handover on either at the threshold 0.8 (raised from 0.5 after Qwen Q3_K_M handed over "Yes, please change it." in the simulated customers); handover group 12/12 on each model (6 cases × 2 runs, Qwen Q3_K_M; on UD-Q3_K_XL the two repeat-caller cases failed once in a run of the 8 handover cases and passed 6/6 on re-run), added latency 0 ms median (it runs in parallel). All 42 conversations once on Gemma with both gates: 41/42, the failure a gate bug the eval found (a repeat caller handed over with normal priority), fixed and re-run 5/5 |
 | Simulated customers | 8 personas (impatient, vague, a wrong PIN first, a topic switch, Bulgarian mixed with English, angry repeat caller) played by an LLM against the real agent, 2 runs each per model, until done, handed over or 8 turns: first run Gemma 10/16, Qwen 6/16; last full run **Gemma 14/16** (one simulator failure, one tool call written as text, fixed below: 4/4 after), **Qwen 15/16** (one outage told from the city alone to a vague customer); on UD-Q3_K_XL 14/16 (an impatient customer during an outage and a vague one with a frozen router, one run each). 0 leaks ([report](evals/results/simulated-customers.md), [UD-Q3_K_XL](evals/results/simulated-customers-qwen-q3kxl.md)) |
-| Tests | 472 (unit, API, Playwright), **97%** line coverage, no GPU or network needed; an axe-core WCAG 2.1 A/AA check on every view (0 violations) |
+| Tests | 484 (unit, API, Playwright), **97%** line coverage, no GPU or network needed; an axe-core WCAG 2.1 A/AA check on every view (0 violations) |
 
 **How the numbers got there.** Every failure the evals found was first reproduced (an eval or a test), then fixed
 in code and measured again. In the first runs Gemma offered a router restart in words only (so the customer had to
@@ -182,6 +182,15 @@ On the first start the embedding model (about 0.2 GB) is downloaded and the inde
 minute. Voice uses faster-whisper on the CPU (downloaded on the first recording) and edge-tts, which sends the reply
 text to Microsoft's online voices; with `TTS_PROVIDER=elevenlabs` and a key restricted to Text to Speech, ElevenLabs
 instead. `FROZEN_NOW=2026-11-20T10:00:00` gives the same demo times on every start.
+
+**Retention and consent.** Recordings are deleted right after speech-to-text; before the first recording (or
+Hands-free) the customer view says so and asks once per browser ("Record" / "Type instead"). Conversation text
+(transcripts, tool arguments, the live chat with the operator, handover summaries, assist cards and the account
+number) is erased `RETENTION_DAYS` (30) days after a conversation's last activity, at start-up and daily; the rows
+with their numbers stay, so Metrics does not change, and a transcript in Metrics then says when its text was
+erased. Conversations with an open handover are kept. The staff access log has its own period,
+`AUDIT_RETENTION_DAYS` (365). Cases and internal tickets are records of the CRM and the teams and are not touched.
+`0` keeps everything ([linecare/retention.py](linecare/retention.py)).
 
 ## Salesforce (optional)
 
@@ -260,8 +269,8 @@ and adds under a second to each confirmed action.
   model, the PIN checked outside the model (a keypad or a form field).
 - **Shared state:** sessions, request limits and the handover queue in Redis or the database, more than one
   worker; `Secure` cookies behind HTTPS; the client address from the reverse proxy.
-- **Retention and consent:** a retention period for transcripts and turns (keep the aggregates), and a recording
-  consent line on the voice channel.
+- **Retention per legal advice:** the periods below are demo defaults; production sets them with the company's
+  data protection officer, plus a way to erase one customer's data on request.
 - **Operations:** structured logs and traces per conversation, alerts on failed turns and on the CRM, secrets from a
   vault.
 - **Live handover:** server-sent events or WebSockets instead of polling every 2 s, the operator's messages

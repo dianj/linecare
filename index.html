@@ -48,6 +48,10 @@
     .passage strong { display: block; margin-bottom: 4px; color: var(--muted); font-weight: 600; }
     .quick { display: flex; gap: 8px; margin-top: 10px; }
     form { display: flex; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line); }
+    /* Voice consent (review T18.B5): shown above the input on the first recording, until the customer agrees. */
+    .consent { margin: 0 20px 10px; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--panel-2); border-radius: 8px; font-size: 14px; }
+    .consent p { margin: 0 0 8px; }
+    .consent .actions { display: flex; gap: 8px; }
     textarea { flex: 1; resize: none; height: 52px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; }
     .primary { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 0 18px; font-weight: 600; cursor: pointer; }
     .primary:disabled { opacity: .5; cursor: wait; }
@@ -161,6 +165,13 @@
             <label title="The microphone stays on: speak, pause, and the message is sent. Talking over the reply stops it. Headphones work best."><input type="checkbox" id="handsFree"> Hands-free</label>
             <span id="level" aria-hidden="true"><span></span></span>
             <span id="hint" aria-live="polite"></span>
+        </div>
+        <div id="voiceConsent" class="consent" role="region" aria-label="Voice messages" hidden>
+            <p id="consentText"></p>
+            <div class="actions">
+                <button class="primary" id="consentYes" type="button">Record</button>
+                <button class="ghost" id="consentNo" type="button">Type instead</button>
+            </div>
         </div>
         <form id="composer">
             <button id="mic" type="button" title="Record a voice message" aria-label="Record a voice message">🎤</button>
@@ -524,9 +535,38 @@ function sendMessage(text) {
 }
 
 // --- Voice input: click to start, click again to send ---
+// --- Voice consent (review T18.B5): the first recording (or Hands-free) first says how voice is handled ---
+// The audio is deleted after speech-to-text (server.py); the text follows RETENTION_DAYS (linecare/retention.py).
+const CONSENT_KEY = 'voiceConsent';
+const consentBox = document.getElementById('voiceConsent');
+let retentionDays = 30;           // from /api/customer/state
+let voiceConsentGiven = false;    // also when the browser blocks localStorage
+
+function hasVoiceConsent() {
+    if (voiceConsentGiven) return true;
+    try { return localStorage.getItem(CONSENT_KEY) === 'yes'; } catch { return false; }
+}
+
+function askVoiceConsent(onYes, onNo) {
+    const kept = retentionDays > 0 ? `kept for ${retentionDays} days` : 'kept with the conversation';
+    document.getElementById('consentText').textContent = 'Voice messages: your voice is turned into text on our '
+        + `server and the recording is deleted right away. The text of the conversation is ${kept}, like typed messages.`;
+    consentBox.hidden = false;
+    const close = () => { consentBox.hidden = true; };
+    document.getElementById('consentYes').onclick = () => {
+        voiceConsentGiven = true;
+        try { localStorage.setItem(CONSENT_KEY, 'yes'); } catch { /* remembered for this page only */ }
+        close();
+        onYes();
+    };
+    document.getElementById('consentNo').onclick = () => { close(); if (onNo) onNo(); input.focus(); };
+    document.getElementById('consentYes').focus();
+}
+
 mic.addEventListener('click', async () => {
     if (recorder) { recorder.stop(); return; }
     if (send.disabled) return;
+    if (!hasVoiceConsent()) { askVoiceConsent(() => mic.click()); return; }
     let stream;
     try {
         stream = await navigator.mediaDevices.getUserMedia({audio: true});
@@ -617,7 +657,12 @@ async function stopHandsFree() {
     mic.hidden = false;
 }
 
-handsFreeBox.addEventListener('change', () => (handsFreeBox.checked ? startHandsFree() : stopHandsFree()));
+handsFreeBox.addEventListener('change', () => {
+    if (!handsFreeBox.checked) { stopHandsFree(); return; }
+    if (hasVoiceConsent()) { startHandsFree(); return; }
+    handsFreeBox.checked = false;
+    askVoiceConsent(() => { handsFreeBox.checked = true; startHandsFree(); });
+});
 
 // --- Voice output ---
 // The server speaks only its own replies, by turn id (the language is the reply's, kept on the server).
@@ -1052,6 +1097,15 @@ async function showTranscript(convId, row, box) {
     if (!result.ok) { box.appendChild(el('p', 'muted', result.data.message || 'Not available.')); return; }
     const calls = {};
     for (const call of result.data.tool_calls) (calls[call.turn_id] = calls[call.turn_id] || []).push(call);
+    const removed = result.data.conversation.text_removed_at;
+    if (removed) {   // review T18.B5: retention erased the text; the numbers and tool names stay
+        box.appendChild(el('p', 'muted', `The text was erased on ${removed.slice(0, 10)} (retention); times, `
+            + 'outcome and the tools used are kept.'));
+        const tools = el('div', 'tools');
+        for (const call of result.data.tool_calls) tools.appendChild(el('span', 'tool', call.tool));
+        box.appendChild(tools);
+        return;
+    }
     for (const turn of result.data.turns) {
         const bubble = el('div', `msg ${turn.role === 'user' ? 'user' : 'bot'}`, turn.text_redacted);
         const turnCalls = calls[turn.turn_id] || [];
@@ -1165,6 +1219,7 @@ document.getElementById('metricsFilter').addEventListener('submit', (event) => {
     if (location.hash === '#metrics') loadMetrics();
     addMessage('bot', 'Hello! I am LineCare, Quillnet\'s support assistant. How can I help?');
     const data = await (await fetch('/api/customer/state')).json();
+    if (Number.isInteger(data.retention_days)) retentionDays = data.retention_days;
     renderState(data.state);
     startLive(data.state);
     await loadDemo();

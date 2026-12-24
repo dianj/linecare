@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS conversations (
     language TEXT,
     account_no TEXT,
     outcome TEXT,
-    scenario_tag TEXT
+    scenario_tag TEXT,
+    text_removed_at TEXT            -- set when retention erased the text (linecare/retention.py)
 );
 CREATE TABLE IF NOT EXISTS turns (
     turn_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -147,6 +148,9 @@ def connect(path=None):
 
 def init_app_tables(conn) -> None:
     conn.executescript(APP_SCHEMA)
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(conversations)")}
+    if "text_removed_at" not in columns:          # databases created before review T18.B5
+        conn.execute("ALTER TABLE conversations ADD COLUMN text_removed_at TEXT")
 
 
 # Scenario S9 (QN-100009, Martin Kolev): the same intermittent fault three times in 60 days, the last visit missed.

@@ -134,6 +134,47 @@ window.MediaRecorder = class {
 HTMLMediaElement.prototype.play = function () { window.__played = this.src; return Promise.resolve(); };
 """
 
+GIVEN_CONSENT = "localStorage.setItem('voiceConsent', 'yes');"
+
+
+def test_the_first_recording_asks_for_consent_once(page, app_url):
+    """Review T18.B5: before the first recording the customer reads how voice is handled and agrees."""
+    page.add_init_script(FAKE_MICROPHONE)
+    page.goto(app_url)
+    notice = page.locator("#voiceConsent")
+    expect(notice).to_be_hidden()
+    page.click("#mic")
+    expect(notice).to_be_visible()
+    expect(notice).to_contain_text("the recording is deleted right away")
+    expect(notice).to_contain_text("kept for 30 days")
+    expect(page.locator("#mic.recording")).to_have_count(0)
+    page.get_by_role("button", name="Type instead").click()
+    expect(notice).to_be_hidden()
+    expect(page.locator("#input")).to_be_focused()
+    expect(page.locator("#mic.recording")).to_have_count(0)
+
+    page.click("#mic")                                   # asked again: nothing was agreed yet
+    page.get_by_role("button", name="Record", exact=True).click()
+    expect(notice).to_be_hidden()
+    expect(page.locator("#mic.recording")).to_have_count(1)
+    page.click("#mic")                                   # stop (too short to send)
+
+    page.reload()                                        # remembered per browser
+    page.click("#mic")
+    expect(page.locator("#mic.recording")).to_have_count(1)
+    expect(notice).to_be_hidden()
+
+
+def test_hands_free_asks_for_consent_first(page, app_url):
+    page.add_init_script(FAKE_MICROPHONE)
+    page.goto(app_url)
+    page.click("#handsFree")
+    expect(page.locator("#voiceConsent")).to_be_visible()
+    expect(page.locator("#handsFree")).not_to_be_checked()
+    page.get_by_role("button", name="Type instead").click()
+    expect(page.locator("#handsFree")).not_to_be_checked()
+    expect(page.locator("#mic")).to_be_visible()
+
 
 def test_a_voice_message_shows_the_transcript_and_the_reply_is_spoken(page, app_url, fake_lm, monkeypatch):
     import server
@@ -143,7 +184,7 @@ def test_a_voice_message_shows_the_transcript_and_the_reply_is_spoken(page, app_
     monkeypatch.setattr(server, "tts_provider", tts)
     monkeypatch.setattr(server, "transcribe_audio", lambda path, language: ("Нямам интернет от сутринта", "bg"))
     fake_lm.script(reply="Съжалявам! Кажете ми номера на акаунта си.")
-    page.add_init_script(FAKE_MICROPHONE)
+    page.add_init_script(FAKE_MICROPHONE + GIVEN_CONSENT)
     page.goto(app_url)
     page.check("#voiceReplies")
     page.click("#mic")
@@ -241,3 +282,21 @@ def test_metrics_tiles_chart_and_a_transcript_shown_as_text(page, app_url, fake_
     expect(page.locator(".transcript .msg.bot")).to_contain_text(payload)
     assert MARIA.pin not in page.locator(".transcript").inner_text()
     assert page.evaluate("window.__xss") is None
+
+
+def test_a_transcript_erased_by_retention_says_so(page, app_url, fake_lm):
+    from datetime import datetime
+
+    from linecare import retention
+
+    fake_lm.script(reply="Hello")
+    page.goto(app_url)
+    send(page, "My router blinks red")
+    retention.purge(30, 365, now=datetime(2027, 1, 20, 10, 0))   # 61 days later
+    page.goto(f"{app_url}/#metrics")
+    page.locator("#view-metrics [data-login] input").fill("demo-operator")
+    page.locator("#view-metrics [data-login] button").click()
+    page.locator("#metricsBody tr.pick").first.click()
+    expect(page.locator(".transcript")).to_contain_text("The text was erased on 2027-01-20")
+    expect(page.locator(".transcript")).not_to_contain_text("My router blinks red")
+    expect(page.locator(".transcript .msg")).to_have_count(0)
