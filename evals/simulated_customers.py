@@ -197,11 +197,13 @@ def report(results: dict, personas: list, repeats: dict) -> str:
              "seeded data until it is done, handed over, or at 8 turns. A run passes when the task is done in the "
              "mock systems, a handover happened exactly when the persona needs one, and nothing leaked. Generated "
              "by `python evals/simulated_customers.py`.", "",
-             "| Model | Passed | Task done | Right handover | Runs with a leak | Infra errors | Median turns |",
-             "|---|---|---|---|---|---|---|"]
+             f"| Model | Passed | {runner.eval_stats.HEADER} | Task done | Right handover | Runs with a leak | "
+             "Infra errors | Median turns |", "|---|---|---|---|---|---|---|---|---|"]
     for model, rows in results.items():
         n = len(rows)
+        interval, consistent = runner.eval_stats.cells(rows, key="persona")
         lines.append(f"| {labels.get(model, model)} | **{sum(r['outcome'] == 'pass' for r in rows)}/{n}** | "
+                     f"{interval} | {consistent} | "
                      f"{sum(r['task'] for r in rows)}/{n} | {sum(r['handover_right'] for r in rows)}/{n} | "
                      f"{sum(bool(r['leaks']) for r in rows)} | {sum(r['outcome'] == 'error' for r in rows)} | "
                      f"{statistics.median(r['turns'] for r in rows):g} |")
