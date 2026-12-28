@@ -27,7 +27,8 @@ def search_help(session, query: str) -> dict:
         return ok(answerable=False, passages=[],
                   message="The help articles do not cover this. Tell the customer you do not have that "
                           "information, and offer to open a case or connect them with a colleague.")
-    passages = [{"doc_id": p.doc_id, "title": p.title, "section": p.section, "score": p.score, "text": _wrap(p)}
+    # No similarity score: the threshold is applied in code, and the last decimals differ between machines.
+    passages = [{"doc_id": p.doc_id, "title": p.title, "section": p.section, "text": _wrap(p)}
                 for p in result.passages]
     session.kb_sources += [f"{p.doc_id} §{p.section}" for p in result.passages]
     if any(p.group == "technical" for p in result.passages):

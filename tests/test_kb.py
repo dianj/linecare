@@ -181,6 +181,17 @@ def test_a_document_cannot_close_the_passage_wrapper(monkeypatch, new_session):
     assert text.count("<</passage>>") == 1 and text.endswith("<</passage>>")
 
 
+def test_the_model_sees_no_similarity_scores(monkeypatch, new_session):
+    """The last decimals differ between machines (ONNX on Linux and on Windows): with a score in the tool result the
+    same search was another request to the model, and the recorded run did not replay in CI."""
+    def seen_by_the_model(score):
+        passage = retriever.Passage("PUB-02", "Wi-Fi", "1", "Use 5 GHz.", "public", "technical", "en", score)
+        monkeypatch.setattr(retriever, "search", lambda *a, **k: retriever.SearchResult([passage], True, score))
+        return search_help(new_session(), "slow Wi-Fi")
+    assert seen_by_the_model(0.7312) == seen_by_the_model(0.7311)
+    assert "score" not in seen_by_the_model(0.7312)["passages"][0]
+
+
 def test_an_empty_query_is_an_error(new_session):
     assert search_help(new_session(), "  ")["status"] == "error"
 
