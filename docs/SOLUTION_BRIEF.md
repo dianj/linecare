@@ -87,6 +87,7 @@ Every failure the evals found was first reproduced, then fixed in code and measu
 
 ## What production would need
 
-Real authentication for customers and staff; telephony (SIP) instead of the browser microphone; a hosted LLM with
+Real authentication for customers and staff; telephony (SIP) instead of the browser microphone
+([design note](ARCHITECTURE.md#101-phone-calls-design-note-not-built)); a hosted LLM with
 an agreement on data processing, or a GPU server; the metrics written to a proper analytics store; and a review of
 the compensation policy and the internal documents by their owners.

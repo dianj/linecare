@@ -331,6 +331,27 @@ the README.
   (404 `voice_not_found`), found in the live check; the defaults are premade voices
   (`ELEVENLABS_VOICE_FEMALE`, `ELEVENLABS_VOICE_MALE` change them).
 
+### 10.1 Phone calls (design note, not built)
+
+The voice channel here is a browser microphone. Behind a contact centre the same agent would sit after the platform's
+voice gateway; what changes and what stays:
+
+| Part | In this repo | Behind a phone line |
+|---|---|---|
+| Audio in and out | recorded turns and hands-free mode over HTTP | the gateway ends the call (SIP) and streams 8 kHz audio both ways; the speech settings are measured again, because the results in this repo are for clean, wide-band speech |
+| Turn taking | voice activity detection in the browser, with barge-in | the platform's end-of-speech detection and barge-in; the sentence-by-sentence replies stay |
+| Who is calling | account number and PIN in the conversation, read back before the check | the caller's number only as a hint for the account, never as proof |
+| PIN | spoken or typed; redacted before storage, but the model's first round sees it | keypad digits (DTMF) collected by the platform and checked by `verify_customer` in code, so the PIN reaches neither the transcript nor the model |
+| Actions | two steps and the confirmation gate | the same; an unclear yes on a bad line is asked again, as now |
+| Recording | consent before the first voice message; text erased after `RETENTION_DAYS` | an announcement before the agent speaks and a way to go on without recording; one retention rule for the platform's recordings and these transcripts |
+| Handover | the operator answers in the customer's chat | a transfer to the queue with the handover summary (§11) attached to the call, so the customer does not repeat it |
+| Silence or a lost call | the session waits | a prompt after a few seconds, then a polite end; an offered action that was not confirmed expires, as now |
+| Outage of the model or the CRM | a friendly reply, a case or a colleague | the platform's fallback route to a person, also when this service does not answer at all |
+
+The parts that decide (identity, confirmations, policy, access to documents) are in code and do not depend on the
+channel, so they move unchanged. What has to be measured again is what depends on sound: account numbers heard right,
+time to the first word and wrong confirmations, on real phone audio.
+
 ## 11. Handover summary
 
 Built in code from the session and the tool log, validated with Pydantic, stored in `handovers`:
